@@ -7,6 +7,7 @@ on:
         description: "Only check the N biggest companies (0 = all)"
         default: "0"
   push:
+    branches: [main]
     paths:
       - "scripts/build_seed.py"
       - "scripts/detect_ats.py"
@@ -21,9 +22,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  detect:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,8 +39,35 @@ jobs:
         run: git clone --depth 1 https://github.com/mluggy/techmap /tmp/techmap
       - name: Build seed list
         run: python scripts/build_seed.py --techmap /tmp/techmap
-      - name: Detect job systems
-        run: python scripts/detect_ats.py --limit "${{ github.event.inputs.limit || '0' }}"
+      - name: Detect job systems (shard ${{ matrix.shard }} of 8)
+        run: >
+          python scripts/detect_ats.py --shard ${{ matrix.shard }}/8
+          --limit "${{ github.event.inputs.limit || '0' }}"
+          --out shard-${{ matrix.shard }}.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            shard-${{ matrix.shard }}.csv
+            data/companies_seed.csv
+
+  merge:
+    needs: detect
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+      - name: Merge shards
+        run: |
+          cp shards/shard-0/data/companies_seed.csv data/companies_seed.csv
+          python scripts/detect_ats.py --merge shards/*/shard-*.csv
       - uses: actions/upload-artifact@v4
         with:
           name: companies
@@ -46,4 +78,5 @@ jobs:
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
           git add data/companies_seed.csv data/companies.csv data/companies.xlsx
           git commit -m "Update company list [skip ci]" || echo "no changes"
+          git pull --rebase
           git push

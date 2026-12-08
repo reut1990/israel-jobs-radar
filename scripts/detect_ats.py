@@ -136,7 +136,7 @@ def find_ats(text: str, via: str) -> list[Hit]:
     for ats, rx, conv in ATS_PATTERNS:
         for m in rx.finditer(text):
             slug, board = conv(m)
-            if slug.split("/")[0].lower() in BAD_SLUGS:
+            if slug.split("/")[0].lower() in BAD_SLUGS | {"workday", "comeet", "greenhouse", "lever"}:
                 continue
             hits.append(Hit(ats, slug, board, via))
             break
@@ -189,7 +189,7 @@ def slug_guesses(name: str, website: str, linkedin: str) -> list[str]:
     for g in guesses:
         if g and len(g) >= 3 and g not in seen and g not in BAD_SLUGS:
             seen.append(g)
-    return seen[:4]
+    return seen[:3]
 
 
 def count_israel(locations: list[str]) -> int:
@@ -202,14 +202,14 @@ class Detector:
         self.api_sems: dict[str, asyncio.Semaphore] = {}
         limits = httpx.Limits(max_connections=concurrency + 60, max_keepalive_connections=60)
         self.client = httpx.AsyncClient(
-            timeout=httpx.Timeout(20.0, connect=10.0), follow_redirects=True, limits=limits,
+            timeout=httpx.Timeout(12.0, connect=6.0), follow_redirects=True, limits=limits,
             headers={"User-Agent": BROWSER_UA, "Accept-Language": "en-US,en;q=0.9,he;q=0.8"},
         )
 
     def _api_sem(self, url: str) -> asyncio.Semaphore:
         host = urlparse(url).netloc
         if host not in self.api_sems:
-            self.api_sems[host] = asyncio.Semaphore(10)
+            self.api_sems[host] = asyncio.Semaphore(25)
         return self.api_sems[host]
 
     async def get_page(self, url: str) -> tuple[int, str, str]:
@@ -224,11 +224,11 @@ class Detector:
 
     async def api(self, method: str, url: str, **kw) -> tuple[int, object]:
         async with self._api_sem(url):
-            for attempt in range(3):
+            for attempt in range(2):
                 try:
                     r = await self.client.request(method, url, headers={"User-Agent": API_UA}, **kw)
-                    if r.status_code == 429:
-                        await asyncio.sleep(2 + attempt * 3)
+                    if r.status_code == 429 and attempt == 0:
+                        await asyncio.sleep(3)
                         continue
                     try:
                         return r.status_code, r.json()
@@ -391,7 +391,12 @@ class Detector:
             row["site_status"] = "no website"
         row["careers_url"] = careers_found
 
-        # Use the first linked board that we can read (or the first linked board at all).
+        # Prefer boards whose slug looks like this company (a careers page can link
+        # to a sister company), then use the first one we can read.
+        tokens = [t for t in re.findall(r"[a-z0-9]{3,}", (c["name"] + " " + domain_label(website)).lower())
+                  if t not in ("ltd", "inc", "the", "group", "israel", "technologies", "com")]
+        hits.sort(key=lambda h: (h.via != "tech map",
+                                 not any(t in h.slug.lower().replace("-", "") for t in tokens)))
         chosen, result = None, None
         for h in hits:
             if h.ats in API_ATS:
@@ -449,6 +454,11 @@ class Detector:
         return row
 
 
+def domain_label(website: str) -> str:
+    host = urlparse(website if "://" in website else "https://" + website).netloc.lower().removeprefix("www.")
+    return host.split(".")[0] if host else ""
+
+
 def board_url(ats: str, slug: str) -> str:
     return {
         "greenhouse": f"https://job-boards.greenhouse.io/{slug}",
@@ -478,7 +488,7 @@ async def run(companies: list[dict], concurrency: int) -> list[dict]:
             except asyncio.QueueEmpty:
                 return
             try:
-                results[i] = await asyncio.wait_for(det.detect(c), timeout=180)
+                results[i] = await asyncio.wait_for(det.detect(c), timeout=900)
             except Exception as e:  # noqa: BLE001
                 row = {k: c.get(k, "") for k in OUT_FIELDS}
                 row.update({"ats": "not-found", "site_status": f"error: {type(e).__name__}", "careers_url": c.get("careers_url", "")})
@@ -549,7 +559,19 @@ def main() -> None:
     ap.add_argument("--xlsx", default=os.path.join(ROOT, "data", "companies.xlsx"))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=120)
+    ap.add_argument("--shard", default="", help="i/n: only check every n-th company starting at i")
+    ap.add_argument("--merge", nargs="*", help="merge shard CSVs into the final outputs instead of checking")
     args = ap.parse_args()
+
+    if args.merge:
+        rows = []
+        for path in args.merge:
+            with open(path, encoding="utf-8") as fh:
+                rows += list(csv.DictReader(fh))
+        rows.sort(key=lambda r: r["name"].lower())
+        write_outputs(rows, args.out, args.xlsx)
+        print(f"merged {len(rows)} rows")
+        return
 
     with open(args.seed, encoding="utf-8") as fh:
         companies = list(csv.DictReader(fh))
@@ -557,10 +579,19 @@ def main() -> None:
         # Test runs: favour bigger companies so the sample is informative.
         order = {"1,001+": 0, "201-1,000": 1, "": 2, "51-200": 3, "11-50": 4, "1-10": 5}
         companies = sorted(companies, key=lambda c: order.get(c["size"], 9))[: args.limit]
+    if args.shard:
+        i, n = (int(x) for x in args.shard.split("/"))
+        companies = companies[i::n]
     print(f"checking {len(companies)} companies", flush=True)
     rows = asyncio.run(run(companies, args.concurrency))
     rows.sort(key=lambda r: r["name"].lower())
-    write_outputs(rows, args.out, args.xlsx)
+    if args.shard:
+        with open(args.out, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=OUT_FIELDS)
+            w.writeheader()
+            w.writerows(rows)
+    else:
+        write_outputs(rows, args.out, args.xlsx)
     from collections import Counter
     print(Counter(r["ats"] for r in rows).most_common())
 
