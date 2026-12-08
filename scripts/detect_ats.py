@@ -108,7 +108,9 @@ ATS_PATTERNS: list[tuple[str, re.Pattern, callable]] = [
 # Systems whose jobs can be read from a public JSON API.
 API_ATS = {"greenhouse", "lever", "ashby", "smartrecruiters", "workable", "breezy", "comeet", "workday"}
 # Slugs that appear in embeds but are not companies.
-BAD_SLUGS = {"embed", "js", "jobs", "careers", "job_board", "api", "www", "static", "assets", "app", "v1", "search"}
+BAD_SLUGS = {"embed", "js", "jobs", "careers", "job_board", "api", "www", "static", "assets", "app", "v1",
+             "search", "tt", "cdn", "scripts", "media", "images", "img"}
+COMEET_UID_ONLY = re.compile(r"^[0-9A-F]{2}\.[0-9A-F]{3}$")
 
 CAREER_LINK_RE = re.compile(
     r"career|jobs|join[\s-]?(?:us|the[\s-]?team|our[\s-]?team)|work[\s-]?(?:with|at)[\s-]?us|we.?re[\s-]?hiring|"
@@ -356,6 +358,8 @@ class Detector:
 
         website = c.get("website", "").strip()
         careers_found = c.get("careers_url", "").strip()
+        if careers_found:
+            hits += find_ats(careers_found, "careers link")
         pages: list[str] = [u for u in (careers_found, website) if u]
         visited: set[str] = set()
         site_ok = False
@@ -451,7 +455,56 @@ class Detector:
             row["ats"] = "not-found"
             row["jobs_source"] = "LinkedIn only" if c.get("linkedin_url") else ""
             row["confidence"] = ""
-        return row
+        return apply_rules(row)
+
+
+NAME_STOPWORDS = {"ltd", "inc", "the", "group", "israel", "technologies", "technology", "com", "www", "and"}
+LINKED_VIA = {"website", "careers page", "careers link"}
+ATS_FIELDS = ("ats_slug", "ats_board_url", "ats_api_url", "jobs_total", "jobs_israel")
+
+
+def name_tokens(row: dict) -> list[str]:
+    text = (row["name"] + " " + domain_label(row.get("website", ""))).lower()
+    return [t for t in re.findall(r"[a-z0-9]{3,}", text) if t not in NAME_STOPWORDS]
+
+
+def _int(v) -> int:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return 0
+
+
+def apply_rules(row: dict, seed_careers: str = "") -> dict:
+    """Clean-up rules that also run on saved results (see --merge)."""
+    via = row.get("detected_via", "")
+    has_own_careers = bool(row.get("careers_url")) and row.get("careers_url") != row.get("ats_board_url")
+    if via.startswith("slug guess"):
+        linked = find_ats(seed_careers, "careers link")
+        if any(h.ats == row["ats"] and h.slug.lower() == row["ats_slug"].lower() for h in linked):
+            row.update(detected_via="careers link", confidence="high")
+            return row
+    site_blocked = row.get("site_status") not in ("ok", "no website")
+    if via.startswith("slug guess") and site_blocked and _int(row.get("jobs_total")) and row["ats"] != "breezy":
+        return row  # can't check the company's own site, so keep the guess for a human to verify
+    if via.startswith("slug guess") and not _int(row.get("jobs_israel")):
+        # A board found only by guessing a name, with no Israeli jobs, is usually
+        # another company with the same name (e.g. "microsoft" on Breezy).
+        for k in ATS_FIELDS:
+            row[k] = ""
+        if has_own_careers:
+            row.update(ats="own-site", jobs_source="company site only", confidence="high",
+                       detected_via="careers page")
+        else:
+            row.update(ats="not-found", careers_url="", confidence="",
+                       jobs_source="LinkedIn only" if row.get("linkedin_url") else "", detected_via="")
+    elif via in LINKED_VIA and row.get("ats_slug"):
+        slug = row["ats_slug"].lower().replace("-", "").replace("_", "")
+        if COMEET_UID_ONLY.match(row["ats_slug"]):
+            return row
+        if not any(t in slug for t in name_tokens(row)) and row.get("confidence") == "high":
+            row["confidence"] = "medium - board of parent/other company, verify"
+    return row
 
 
 def domain_label(website: str) -> str:
@@ -564,10 +617,12 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.merge:
+        with open(args.seed, encoding="utf-8") as fh:
+            seed = {r["id"]: r["careers_url"] for r in csv.DictReader(fh)}
         rows = []
         for path in args.merge:
             with open(path, encoding="utf-8") as fh:
-                rows += list(csv.DictReader(fh))
+                rows += [apply_rules(r, seed.get(r["id"], "")) for r in csv.DictReader(fh)]
         rows.sort(key=lambda r: r["name"].lower())
         write_outputs(rows, args.out, args.xlsx)
         print(f"merged {len(rows)} rows")

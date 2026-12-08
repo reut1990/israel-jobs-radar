@@ -23,7 +23,10 @@ Columns in `companies.csv`:
 - `ats_slug`, `ats_board_url`, `ats_api_url`: where the jobs live.
 - `jobs_source`: `ATS API` (easy, reliable), `ATS page (scrape)`, `company site only`, `LinkedIn only`.
 - `confidence`: `high` when the board is linked from the company's own site or has
-  jobs in Israel; `low - verify` when it was only a guess from the company name.
+  jobs in Israel; `medium - board of parent/other company, verify` when the site links
+  to a board with another name (often an acquirer, e.g. CyberArk -> Palo Alto Networks);
+  `medium - board linked but unreadable`; `low - verify` when it was only a guess from the
+  company name and the company's own site blocked the check.
 - `jobs_total`, `jobs_israel`: open jobs on the day of the check.
 
 ### How it's built
