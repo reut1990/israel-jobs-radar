@@ -1,0 +1,49 @@
+name: Build company list
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Only check the N biggest companies (0 = all)"
+        default: "0"
+  push:
+    paths:
+      - "scripts/build_seed.py"
+      - "scripts/detect_ats.py"
+      - "data/supplement.csv"
+      - ".github/workflows/build-company-list.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-company-list-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Fetch the Israeli Tech Map (ODbL)
+        run: git clone --depth 1 https://github.com/mluggy/techmap /tmp/techmap
+      - name: Build seed list
+        run: python scripts/build_seed.py --techmap /tmp/techmap
+      - name: Detect job systems
+        run: python scripts/detect_ats.py --limit "${{ github.event.inputs.limit || '0' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: companies
+          path: data/companies.*
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add data/companies_seed.csv data/companies.csv data/companies.xlsx
+          git commit -m "Update company list [skip ci]" || echo "no changes"
+          git push
