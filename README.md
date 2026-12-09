@@ -109,7 +109,7 @@ the collector first found it; otherwise the first-seen time. Jobs that were alre
 on the first run and have no published date show "Seen since <date>".
 
 Preview locally: `python -m jobradar.export && python -m http.server -d site`.
-JS tests: `node --test tests/js`.
+JS tests: `node --test tests/js/*.test.mjs`.
 
 ## Data licence
 

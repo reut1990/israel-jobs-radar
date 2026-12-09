@@ -1,4 +1,4 @@
-// Run with: node --test tests/js
+// Run with: node --test tests/js/*.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { filterJobs, isNew, matchesTitle } from "../../site/js/filters.js";
