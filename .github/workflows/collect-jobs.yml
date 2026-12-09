@@ -10,9 +10,6 @@ on:
       only:
         description: "Only these job systems, comma-separated (empty = all)"
         default: ""
-  push:
-    branches: ["claude/project-thread-y6n35n"]
-    paths: ["jobradar/**", ".github/workflows/collect-jobs.yml"]
 
 permissions:
   contents: write
