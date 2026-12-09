@@ -4,7 +4,7 @@ Scans the career pages of Israeli tech companies every hour and shows newly
 published jobs on one board, with a free-text job title filter and a
 date-posted filter.
 
-**Status: step 3, the job collector.** The hourly schedule (step 4) and the board (step 5) come next.
+**Status: step 4, hourly collection.** The board (step 5) comes next.
 
 ## The company list
 
@@ -42,12 +42,15 @@ Columns in `companies.csv`:
 
 `python -m jobradar.collect --techmap <path to a techmap clone>` reads every board in
 `data/companies.csv`, keeps the jobs located in Israel, removes duplicates and updates
-`data/jobs.csv`. The GitHub Actions workflow `Collect jobs` runs it (by hand for now)
-and commits the results. A run takes about a minute.
+`data/jobs.csv`. The GitHub Actions workflow `Collect jobs` runs it every hour (at
+minute 17; GitHub sometimes starts scheduled runs a few minutes late) and commits the
+results. It can also be run by hand from the Actions tab. A run takes about a minute,
+well inside the free Actions minutes of a public repository.
 
 | File | What it is |
 | --- | --- |
-| `data/jobs.csv` | One row per job: title, company, location, city, link, sources, `posted_at` (when the job system says), `first_seen`, `last_seen`, `status` (open/closed) |
+| `data/jobs.csv` | One row per job: title, company, location, city, link, sources, `posted_at` (when the job system says), `first_seen` (time of the run that first found it), `last_seen` (day), `status` (open/closed), `closed_at` |
+| `data/changes/YYYY-MM.csv` | Log of every change, one row per job per run: `new`, `closed` or `reopened`, with the run time |
 | `data/last_run.json` | Counts from the last run: jobs per source, duplicates removed, read failures |
 
 How the code is split (`jobradar/`):
@@ -61,6 +64,7 @@ How the code is split (`jobradar/`):
 | `locations.py` | Decides whether a location is in Israel and maps city spellings (English and Hebrew) to one name |
 | `dedup.py` | Merges the same job seen on several sources (see below) |
 | `storage.py` | Keeps `first_seen` across runs and marks jobs closed when they disappear |
+| `changes.py` | Appends each run's new / closed / reopened jobs to the monthly change log |
 | `collect.py` | Runs it all and writes the report |
 
 **Duplicates.** The same job is stored once when it appears on several sources.

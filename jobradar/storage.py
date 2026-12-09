@@ -55,6 +55,7 @@ class JobStore:
         now = now or now_utc()
         url_idx = self._index_urls()
         seen: set[str] = set()
+        self.changes: list[tuple[str, dict]] = []   # ("new" | "reopened" | "closed", row)
         new = 0
         for group in groups:
             best = group[0]
@@ -88,13 +89,18 @@ class JobStore:
                 "sources": _SEP.join(sorted({j.source for j in group})),
                 "posted_at": min((j.posted_at for j in group if j.posted_at), default=old["posted_at"] if old else ""),
                 "first_seen": old["first_seen"] if old and old["first_seen"] else now,
-                "last_seen": now,
+                # Day only, so hourly runs don't rewrite every row of the file.
+                "last_seen": now[:10],
                 "status": "open",
                 "closed_at": "",
                 "dedup_key": key,
             }
             self.rows[key] = row
             seen.add(key)
+            if old is None:
+                self.changes.append(("new", row))
+            elif old["status"] == "closed":
+                self.changes.append(("reopened", row))
 
         closed = 0
         cutoff = _parse(now) - timedelta(days=KEEP_CLOSED_DAYS) if _parse(now) else None
@@ -105,9 +111,11 @@ class JobStore:
             if row["status"] == "open" and norm_company(row["company"]) not in failed_companies:
                 row["status"], row["closed_at"] = "closed", now
                 closed += 1
+                self.changes.append(("closed", row))
             elif row["status"] == "closed" and cutoff and (_parse(row["closed_at"]) or cutoff) < cutoff:
                 del self.rows[key]
-        return {"new": new, "open": len(seen), "closed_now": closed}
+        reopened = sum(1 for kind, _ in self.changes if kind == "reopened")
+        return {"new": new, "reopened": reopened, "open": len(seen), "closed_now": closed}
 
     def save(self) -> None:
         os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)

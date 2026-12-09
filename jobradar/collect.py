@@ -17,6 +17,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 
+from .changes import append_changes
 from .companies import load_boards
 from .dedup import group_duplicates, norm_company
 from .http import FetchError, Http
@@ -129,7 +130,8 @@ def report_markdown(r: dict) -> str:
         f"- Tech Map jobs dropped because the company's own board no longer lists them: "
         f"{r.get('techmap_dropped_as_closed', 0):,}",
         f"- Companies with open Israeli jobs: **{r['companies_with_jobs']:,}**",
-        f"- Store: {r['store']['new']:,} new, {r['store']['open']:,} open, {r['store']['closed_now']:,} closed now",
+        f"- This run: {r['store']['new']:,} new, {r['store'].get('reopened', 0):,} reopened, "
+        f"{r['store']['closed_now']:,} closed; {r['store']['open']:,} open in total",
         "",
         "| Source | Boards | Read OK | Failed | With Israeli jobs | Israeli jobs |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -150,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--companies", default=os.path.join(ROOT, "data", "companies.csv"))
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "jobs.csv"))
     ap.add_argument("--report", default=os.path.join(ROOT, "data", "last_run.json"))
+    ap.add_argument("--changes", default=os.path.join(ROOT, "data", "changes"),
+                    help="folder for the monthly log of new / closed jobs")
     ap.add_argument("--techmap", default="", help="path to a clone of github.com/mluggy/techmap")
     ap.add_argument("--only", default="", help="comma-separated job systems to read (default: all)")
     ap.add_argument("--limit", type=int, default=0, help="read only the first N boards (for testing)")
@@ -180,8 +184,10 @@ def main(argv: list[str] | None = None) -> int:
 
     groups = group_duplicates(jobs)
     store = JobStore(args.out)
-    counts = store.update(groups, failed_companies)
+    run_at = now_utc()
+    counts = store.update(groups, failed_companies, now=run_at)
     store.save()
+    append_changes(args.changes, run_at, store.changes)
 
     report = build_report(results, techmap_jobs, groups, counts, time.time() - t0)
     report["techmap_dropped_as_closed"] = techmap_stale

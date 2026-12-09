@@ -1,17 +1,23 @@
 name: Collect jobs
 
-# Run by hand for now (Actions -> Collect jobs -> Run workflow).
-# The hourly schedule is step 4 and will be added separately.
+# Every hour (GitHub may start scheduled runs a few minutes late), and by hand
+# from Actions -> Collect jobs -> Run workflow.
 on:
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       only:
         description: "Only these job systems, comma-separated (empty = all)"
         default: ""
+  push:
+    branches: ["claude/project-thread-y6n35n"]
+    paths: ["jobradar/**", ".github/workflows/collect-jobs.yml"]
 
 permissions:
   contents: write
 
+# One run at a time; a run that starts while another is going waits for it.
 concurrency:
   group: collect-jobs-${{ github.ref }}
   cancel-in-progress: false
@@ -19,26 +25,27 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
       - name: Fetch the Israeli Tech Map (ODbL)
         run: git clone --depth 1 https://github.com/mluggy/techmap /tmp/techmap
       - name: Collect jobs
         run: python -m jobradar.collect --techmap /tmp/techmap --only "${{ github.event.inputs.only || '' }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jobs
-          path: data/jobs.csv
       - name: Commit results
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-          git add data/jobs.csv data/last_run.json
-          git commit -m "Update jobs [skip ci]" || exit 0
-          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          git add data/jobs.csv data/last_run.json data/changes
+          git commit -q -m "Update jobs $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]" || exit 0
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
