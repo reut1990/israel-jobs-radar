@@ -4,7 +4,7 @@ Scans the career pages of Israeli tech companies every hour and shows newly
 published jobs on one board, with a free-text job title filter and a
 date-posted filter.
 
-**Status: step 1, the company list.** The scanner and the board come next.
+**Status: step 5, the job board.**
 
 ## The company list
 
@@ -37,6 +37,79 @@ Columns in `companies.csv`:
    links to known job systems, then tries the public job-board APIs with slugs
    guessed from the name, and counts open and Israeli jobs.
 3. The GitHub Actions workflow `Build company list` runs both and commits the results.
+
+## The job collector
+
+`python -m jobradar.collect --techmap <path to a techmap clone>` reads every board in
+`data/companies.csv`, keeps the jobs located in Israel, removes duplicates and updates
+`data/jobs.csv`. The GitHub Actions workflow `Collect jobs` runs it every hour (at
+minute 17; GitHub sometimes starts scheduled runs a few minutes late) and commits the
+results. It can also be run by hand from the Actions tab. A run takes about a minute,
+well inside the free Actions minutes of a public repository.
+
+| File | What it is |
+| --- | --- |
+| `data/jobs.csv` | One row per job: title, company, location, city, link, sources, `posted_at` (when the job system says), `first_seen` (time of the run that first found it), `last_seen` (day), `status` (open/closed), `closed_at` |
+| `data/changes/YYYY-MM.csv` | Log of every change, one row per job per run: `new`, `closed` or `reopened`, with the run time |
+| `data/last_run.json` | Counts from the last run: jobs per source, duplicates removed, read failures |
+
+How the code is split (`jobradar/`):
+
+| Module | Job |
+| --- | --- |
+| `models.py` | The shared `Board`, `Job` and `StoredJob` types |
+| `companies.py` | Turns the company list into boards to read (one per job-system board, shared boards read once) |
+| `http.py` | One HTTP client for everything: connection pooling, per-host limits, retries |
+| `sources/` | One module per job system: `greenhouse`, `comeet`, `lever`, `ashby`, `workday`, `smartrecruiters`, `workable`, `breezy`, `recruitee`, `bamboohr`, `personio`, `pinpoint`, `rippling`, `hibob`, `gem`, `eightfold`, plus `careers_page` (companies with jobs only on their own site, and job systems without an API) and `techmap` (jobs listed in the Israeli Tech Map) |
+| `locations.py` | Decides whether a location is in Israel and maps city spellings (English and Hebrew) to one name |
+| `dedup.py` | Merges the same job seen on several sources (see below) |
+| `storage.py` | Keeps `first_seen` across runs and marks jobs closed when they disappear |
+| `changes.py` | Appends each run's new / closed / reopened jobs to the monthly change log |
+| `collect.py` | Runs it all and writes the report |
+
+**Duplicates.** The same job is stored once when it appears on several sources.
+Two jobs are the same when they share a posting id or URL (a Comeet position listed on
+Comeet and in the Tech Map), or the same normalised company + title + city ("Sr. Backend
+Engineer (Hybrid)" at "Acme Ltd" in "תל אביב-יפו" = "Senior Backend Engineer" at "Acme"
+in "Tel Aviv"). A job that only says "Israel" joins the one same-titled job that names a
+city. The details come from the most reliable source (job-system API, then Tech Map,
+then careers page), and the other links are kept in `other_urls`.
+
+**Closed jobs.** A job missing from a run is marked closed, unless its company's board
+failed to load in that run (so a site being down does not close its jobs). Closed jobs
+are dropped after 60 days. Tech Map jobs of a company whose job-system board was read are
+kept only if the board lists them too, since the Tech Map can be a few days old.
+
+**Careers-page reader limits.** It reads the page HTML without a browser, so pages
+that load their job list with JavaScript give nothing. It uses schema.org job data when
+the page has it, and otherwise links that look like job postings.
+
+Tests: `python -m pytest tests`.
+
+## The job board
+
+`site/` is a static page published on GitHub Pages by the workflow `Publish job board`
+after every hourly collection: a job-title search, a "posted" filter (today, 3, 7 or 30
+days, any time), newest jobs first with "Load more", and a NEW tag for jobs found in the
+last 24 hours. Apply opens the job in a new tab. Filters are kept in the address, so a
+search can be shared.
+
+| File | Job |
+| --- | --- |
+| `jobradar/export.py` | Writes the open jobs to `site/data/jobs.json` (built at publish time, not committed) |
+| `site/index.html`, `site/css/style.css` | The page and its look (light and dark) |
+| `site/js/data.js` | Loads the jobs |
+| `site/js/filters.js` | Title search and posted filter |
+| `site/js/format.js` | Dates in the reader's time zone |
+| `site/js/render.js` | Job cards |
+| `site/js/main.js` | Wires it together |
+
+A job's date is when its job system says it was published, if that is earlier than when
+the collector first found it; otherwise the first-seen time. Jobs that were already open
+on the first run and have no published date show "Seen since <date>".
+
+Preview locally: `python -m jobradar.export && python -m http.server -d site`.
+JS tests: `node --test tests/js/*.test.mjs`.
 
 ## Data licence
 
