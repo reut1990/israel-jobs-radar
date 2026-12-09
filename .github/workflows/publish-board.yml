@@ -1,0 +1,45 @@
+name: Publish job board
+
+# Publishes site/ to GitHub Pages with the latest open jobs, after every
+# "Collect jobs" run on main and whenever the board's code changes.
+on:
+  workflow_run:
+    workflows: ["Collect jobs"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ["site/**", "jobradar/export.py", ".github/workflows/publish-board.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # the collector's latest commit, not the commit that started it
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Export open jobs for the board
+        run: python -m jobradar.export
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

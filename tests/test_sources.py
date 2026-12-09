@@ -105,3 +105,13 @@ def test_careers_page_links_skips_foreign_pages_for_unknown_locations():
       <a href="/jobs/backend-engineer">Backend Engineer - Tel Aviv</a>"""
     jobs = jobs_from_links(html, "https://acme.com/careers", BOARD)
     assert [j.title for j in jobs] == ["Backend Engineer - Tel Aviv"]
+
+
+def test_workday_posted_on():
+    from datetime import datetime, timezone
+    from jobradar.sources.workday import posted_date
+    today = datetime(2026, 12, 9, tzinfo=timezone.utc)
+    assert posted_date("Posted Today", today) == "2026-12-09"
+    assert posted_date("Posted Yesterday", today) == "2026-12-08"
+    assert posted_date("Posted 3 Days Ago", today) == "2026-12-06"
+    assert posted_date("Posted 30+ Days Ago", today) == ""

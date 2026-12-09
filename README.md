@@ -4,7 +4,7 @@ Scans the career pages of Israeli tech companies every hour and shows newly
 published jobs on one board, with a free-text job title filter and a
 date-posted filter.
 
-**Status: step 4, hourly collection.** The board (step 5) comes next.
+**Status: step 5, the job board.**
 
 ## The company list
 
@@ -85,6 +85,31 @@ that load their job list with JavaScript give nothing. It uses schema.org job da
 the page has it, and otherwise links that look like job postings.
 
 Tests: `python -m pytest tests`.
+
+## The job board
+
+`site/` is a static page published on GitHub Pages by the workflow `Publish job board`
+after every hourly collection: a job-title search, a "posted" filter (today, 3, 7 or 30
+days, any time), newest jobs first with "Load more", and a NEW tag for jobs found in the
+last 24 hours. Apply opens the job in a new tab. Filters are kept in the address, so a
+search can be shared.
+
+| File | Job |
+| --- | --- |
+| `jobradar/export.py` | Writes the open jobs to `site/data/jobs.json` (built at publish time, not committed) |
+| `site/index.html`, `site/css/style.css` | The page and its look (light and dark) |
+| `site/js/data.js` | Loads the jobs |
+| `site/js/filters.js` | Title search and posted filter |
+| `site/js/format.js` | Dates in the reader's time zone |
+| `site/js/render.js` | Job cards |
+| `site/js/main.js` | Wires it together |
+
+A job's date is when its job system says it was published, if that is earlier than when
+the collector first found it; otherwise the first-seen time. Jobs that were already open
+on the first run and have no published date show "Seen since <date>".
+
+Preview locally: `python -m jobradar.export && python -m http.server -d site`.
+JS tests: `node --test tests/js`.
 
 ## Data licence
 

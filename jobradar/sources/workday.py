@@ -8,6 +8,8 @@ Locations" are opened one by one to read all their locations.
 from __future__ import annotations
 
 import asyncio
+import re
+from datetime import datetime, timedelta, timezone
 
 from ..http import FetchError, Http
 from ..locations import is_israel
@@ -35,6 +37,22 @@ def _israel_facets(facets: list) -> dict[str, list[str]]:
     # A country filter is enough on its own; city filters only if there is none.
     countries = {p: ids for p, ids in found.items() if "country" in p.lower()}
     return countries or found
+
+
+def posted_date(posted_on: str, today: datetime | None = None) -> str:
+    """Workday says "Posted Today", "Posted Yesterday", "Posted 3 Days Ago" or "Posted 30+ Days Ago"."""
+    today = today or datetime.now(timezone.utc)
+    text = (posted_on or "").lower()
+    if "today" in text:
+        days = 0
+    elif "yesterday" in text:
+        days = 1
+    else:
+        m = re.search(r"(\d+)\s*\+?\s*days?", text)
+        if not m or "+" in text:
+            return ""
+        days = int(m.group(1))
+    return (today - timedelta(days=days)).strftime("%Y-%m-%d")
 
 
 @register
@@ -81,6 +99,7 @@ class Workday(Source):
                 url=f"{base}/{site}{p.get('externalPath', '')}",
                 source=self.ats,
                 source_id=(p.get("bulletFields") or [""])[0] or p.get("externalPath", ""),
+                posted_at=posted_date(p.get("postedOn", "")),
             )
 
         return list(await asyncio.gather(*(one(p) for p in postings)))

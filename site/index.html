@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Israel Jobs Radar</title>
+  <meta name="description" content="Open jobs at Israeli tech companies, collected every hour from their career pages.">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Israel Jobs Radar</h1>
+      <p class="tagline">Open jobs at Israeli tech companies, collected every hour from their career pages.</p>
+      <p class="updated" id="updated" aria-live="polite">Loading jobs…</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form class="filters" id="filters" role="search" onsubmit="return false">
+      <label class="search">
+        <span class="visually-hidden">Search job titles</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" autocomplete="off" placeholder="Search job titles, e.g. backend">
+      </label>
+      <fieldset class="posted">
+        <legend>Posted</legend>
+        <div class="chips" id="days">
+          <label><input type="radio" name="days" value="1"><span>Today</span></label>
+          <label><input type="radio" name="days" value="3"><span>3 days</span></label>
+          <label><input type="radio" name="days" value="7" checked><span>7 days</span></label>
+          <label><input type="radio" name="days" value="30"><span>30 days</span></label>
+          <label><input type="radio" name="days" value="0"><span>Any time</span></label>
+        </div>
+      </fieldset>
+    </form>
+
+    <p class="count" id="count" aria-live="polite"></p>
+    <ol class="jobs" id="jobs"></ol>
+    <div class="more"><button type="button" id="more" hidden>Load more</button></div>
+  </main>
+
+  <footer class="site-footer wrap">
+    Company data from the <a href="https://github.com/mluggy/techmap" target="_blank" rel="noopener">Israeli Tech Map</a> (ODbL).
+    <a href="https://github.com/reut1990/israel-jobs-radar" target="_blank" rel="noopener">Source on GitHub</a>.
+  </footer>
+</body>
+</html>
