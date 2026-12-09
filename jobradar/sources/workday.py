@@ -65,14 +65,15 @@ class Workday(Source):
 
         async def one(p: dict) -> Job:
             loc = p.get("locationsText", "")
-            if facets and not is_israel(loc):
-                loc = join(loc, "Israel")   # filtered by an Israeli location facet
-            elif not facets and not is_israel(loc) and "location" in loc.lower():
+            if "location" in loc.lower():   # "3 Locations": open the job to read them
                 try:
-                    info = (await http.request("GET", f"{api}{p['externalPath']}")).json().get("jobPostingInfo", {})
-                    loc = join(info.get("location"), *(info.get("additionalLocations") or []), info.get("country", {}).get("descriptor") if isinstance(info.get("country"), dict) else "")
+                    r = await http.request("GET", f"{api}{p['externalPath']}")
+                    info = r.json().get("jobPostingInfo", {})
+                    loc = join(info.get("location"), *(info.get("additionalLocations") or []))
                 except Exception:  # noqa: BLE001 - keep the job without details
                     pass
+            if facets and not is_israel(loc):
+                loc = join(loc, "Israel")   # the site's own filter said it is in Israel
             return Job(
                 title=p.get("title", ""),
                 company=board.company,

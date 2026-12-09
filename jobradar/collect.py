@@ -18,7 +18,7 @@ import time
 from collections import Counter, defaultdict
 
 from .companies import load_boards
-from .dedup import content_key, group_duplicates, id_keys, norm_company
+from .dedup import group_duplicates, norm_company
 from .http import FetchError, Http
 from .locations import israeli_city
 from .models import Board, Job
@@ -49,6 +49,21 @@ def keep_israeli(jobs: list[Job]) -> list[Job]:
         if j.city and j.title.strip():
             out.append(j)
     return out
+
+
+def fresh_techmap_jobs(techmap: list[Job], board_jobs: list[Job], results) -> list[Job]:
+    """The Tech Map list is a few days old. For a company whose job-system board was
+    read in this run, the board is the up-to-date list: keep only the Tech Map jobs
+    that are the same job as one on the board, and drop the rest as closed."""
+    read_ok = {norm_company(b.company) for b, _, err in results if not err and b.ats != "careers-page"}
+    keep = [j for j in techmap if norm_company(j.company) not in read_ok]
+    check = [j for j in techmap if norm_company(j.company) in read_ok]
+    if check:
+        relevant = [j for j in board_jobs if norm_company(j.company) in read_ok]
+        for group in group_duplicates(relevant + check):
+            if any(j.source != "techmap" for j in group):
+                keep += [j for j in group if j.source == "techmap"]
+    return keep
 
 
 async def read_all(boards: list[Board], concurrency: int):
@@ -158,15 +173,8 @@ def main(argv: list[str] | None = None) -> int:
             failed_companies.add(norm_company(board.company))
         jobs += keep_israeli(board_jobs)
 
-    # The Tech Map list is a few days old. For companies whose job-system board was
-    # read in this run, the board is the up-to-date list, so Tech Map jobs that are
-    # not on it are closed ones and are dropped.
-    read_ok = {norm_company(b.company) for b, _, err in results if not err and b.ats != "careers-page"}
     techmap_all = keep_israeli(read_techmap_jobs(args.techmap)) if args.techmap else []
-    techmap_jobs = [j for j in techmap_all if norm_company(j.company) not in read_ok]
-    on_boards = {k for j in jobs for k in id_keys(j)} | {"c:" + content_key(j) for j in jobs}
-    techmap_jobs += [j for j in techmap_all if norm_company(j.company) in read_ok
-                     and (id_keys(j) | {"c:" + content_key(j)}) & on_boards]
+    techmap_jobs = fresh_techmap_jobs(techmap_all, jobs, results)
     techmap_stale = len(techmap_all) - len(techmap_jobs)
     jobs += techmap_jobs
 
