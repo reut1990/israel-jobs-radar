@@ -18,7 +18,7 @@ import time
 from collections import Counter, defaultdict
 
 from .companies import load_boards
-from .dedup import group_duplicates, norm_company
+from .dedup import content_key, group_duplicates, id_keys, norm_company
 from .http import FetchError, Http
 from .locations import israeli_city
 from .models import Board, Job
@@ -111,6 +111,8 @@ def report_markdown(r: dict) -> str:
         f"- Unique jobs after removing duplicates: **{r['unique_jobs']:,}** "
         f"({r['duplicates_removed']:,} duplicates removed; {r['jobs_found_on_several_sources']:,} jobs were on "
         f"more than one source)",
+        f"- Tech Map jobs dropped because the company's own board no longer lists them: "
+        f"{r.get('techmap_dropped_as_closed', 0):,}",
         f"- Companies with open Israeli jobs: **{r['companies_with_jobs']:,}**",
         f"- Store: {r['store']['new']:,} new, {r['store']['open']:,} open, {r['store']['closed_now']:,} closed now",
         "",
@@ -156,7 +158,16 @@ def main(argv: list[str] | None = None) -> int:
             failed_companies.add(norm_company(board.company))
         jobs += keep_israeli(board_jobs)
 
-    techmap_jobs = keep_israeli(read_techmap_jobs(args.techmap)) if args.techmap else []
+    # The Tech Map list is a few days old. For companies whose job-system board was
+    # read in this run, the board is the up-to-date list, so Tech Map jobs that are
+    # not on it are closed ones and are dropped.
+    read_ok = {norm_company(b.company) for b, _, err in results if not err and b.ats != "careers-page"}
+    techmap_all = keep_israeli(read_techmap_jobs(args.techmap)) if args.techmap else []
+    techmap_jobs = [j for j in techmap_all if norm_company(j.company) not in read_ok]
+    on_boards = {k for j in jobs for k in id_keys(j)} | {"c:" + content_key(j) for j in jobs}
+    techmap_jobs += [j for j in techmap_all if norm_company(j.company) in read_ok
+                     and (id_keys(j) | {"c:" + content_key(j)}) & on_boards]
+    techmap_stale = len(techmap_all) - len(techmap_jobs)
     jobs += techmap_jobs
 
     groups = group_duplicates(jobs)
@@ -165,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     store.save()
 
     report = build_report(results, techmap_jobs, groups, counts, time.time() - t0)
+    report["techmap_dropped_as_closed"] = techmap_stale
     with open(args.report, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
     md = report_markdown(report)

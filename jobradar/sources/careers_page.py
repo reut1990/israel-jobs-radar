@@ -33,7 +33,7 @@ TAG_RE = re.compile(r"<[^>]+>")
 SCRIPT_RE = re.compile(r"<(script|style|noscript)\b.*?</\1>", re.S | re.I)
 
 JOB_PATH_RE = re.compile(
-    r"/(jobs?|positions?|openings?|vacanc(?:y|ies)|careers?|career-opportunities|join-us|o|p|job-details?|"
+    r"/(jobs?|positions?|openings?|vacanc(?:y|ies)|careers?|career-opportunities|join-us|job-details?|"
     r"requisitions?|משרות|משרה|דרושים)/[^/?#]{3,}|comeet\.com/jobs/.+/[0-9a-f]{2}\.[0-9a-f]{3}/.+/|"
     r"greenhouse\.io/[^/]+/jobs/\d+|lever\.co/[^/]+/[0-9a-f-]{36}|ashbyhq\.com/[^/]+/[0-9a-f-]{36}|"
     r"[?&](gh_jid|jobid|job_id|positionid|id)=",
@@ -150,6 +150,7 @@ def jobs_from_links(html: str, page_url: str, board: Board) -> list[Job]:
         # the title is the first piece that reads like a role.
         pieces = [p for p in (_text(x) for x in re.split(r"<[^>]+>|\s[|•·]\s", inner)) if p]
         title = next((p for p in pieces if ROLE_RE.search(p)), text)[:120]
+        title = re.sub(r"[\s>»›→|·•-]+$", "", title).strip()
         key = url.split("?")[0].rstrip("/")
         if key not in jobs:
             jobs[key] = Job(title=title, company=board.company, location=city or "Israel", url=url,

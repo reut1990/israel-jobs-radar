@@ -40,9 +40,13 @@ def iso_date(value) -> str:
 
 
 def join(*parts) -> str:
+    """Join location parts with ", ", dropping empty and repeated pieces."""
     seen: list[str] = []
     for p in parts:
-        p = (p or "").strip() if isinstance(p, str) else ""
-        if p and p not in seen:
-            seen.append(p)
+        if not isinstance(p, str):
+            continue
+        for piece in p.split(","):
+            piece = piece.strip()
+            if piece and piece.lower() not in (x.lower() for x in seen):
+                seen.append(piece)
     return ", ".join(seen)
