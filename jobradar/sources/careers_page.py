@@ -63,6 +63,8 @@ FOREIGN_RE = re.compile(
     r"\b(new york|san francisco|london|berlin|paris|boston|austin|seattle|chicago|toronto|"
     r"bangalore|bengaluru|singapore|sydney|amsterdam|madrid|warsaw|kyiv|kiev|bucharest|"
     r"munich|dublin|united states|united kingdom|usa|germany|india|poland|ukraine|romania|"
+    r"new jersey|california|texas|florida|massachusetts|virginia|georgia|illinois|ohio|pennsylvania|"
+    r"north carolina|arizona|colorado|minnesota|michigan|maryland|connecticut|"
     r"remote\s*[-–(,]\s*(us|usa|uk|eu|emea|europe))\b",
     re.I,
 )
@@ -158,6 +160,24 @@ def jobs_from_links(html: str, page_url: str, board: Board) -> list[Job]:
     return list(jobs.values())
 
 
+TIME_RE = re.compile(r"<time[^>]+datetime=[\"'](\d{4}-\d{2}-\d{2})", re.I)
+META_DATE_RE = re.compile(r"(?:datePosted|date_posted|article:published_time)[\"']?\s*(?:content=|:)\s*[\"'](\d{4}-\d{2}-\d{2})", re.I)
+
+
+def date_from_job_page(html: str) -> str:
+    """Publish date on a job's own page: schema.org datePosted, else a <time> tag."""
+    for block in JSONLD_RE.findall(html):
+        try:
+            data = json.loads(htmllib.unescape(block.strip()))
+        except ValueError:
+            continue
+        for p in _walk_jsonld(data):
+            if p.get("datePosted"):
+                return iso_date(p["datePosted"])
+    m = META_DATE_RE.search(html) or TIME_RE.search(html)
+    return m.group(1) if m else ""
+
+
 @register
 class CareersPage(Source):
     ats = "careers-page"
@@ -176,3 +196,7 @@ class CareersPage(Source):
                 html2, final2 = await http.get_text(nxt)
                 return jobs_from_jsonld(html2, final2, board) or jobs_from_links(html2, final2, board)
         return []
+
+    async def posted_at(self, job: Job, http: Http) -> str:
+        html, _ = await http.get_text(job.url)
+        return date_from_job_page(html)

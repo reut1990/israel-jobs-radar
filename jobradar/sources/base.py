@@ -22,6 +22,11 @@ class Source:
     async def fetch(self, board: Board, http: Http) -> list[Job]:
         raise NotImplementedError
 
+    async def posted_at(self, job: Job, http: Http) -> str:
+        """Publish date read from the job's own page, for sources whose list has none.
+        Returns "" when the source has no such page or the page gives no date."""
+        return ""
+
 
 def register(cls: type[Source]) -> type[Source]:
     REGISTRY[cls.ats] = cls()

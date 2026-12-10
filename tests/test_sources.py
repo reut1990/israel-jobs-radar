@@ -115,3 +115,27 @@ def test_workday_posted_on():
     assert posted_date("Posted Yesterday", today) == "2026-12-08"
     assert posted_date("Posted 3 Days Ago", today) == "2026-12-06"
     assert posted_date("Posted 30+ Days Ago", today) == ""
+
+
+def test_careers_page_job_date():
+    from jobradar.sources.careers_page import date_from_job_page
+    ld = '<script type="application/ld+json">{"@type":"JobPosting","title":"X","datePosted":"2026-12-07T11:19:40-05:00"}</script>'
+    assert date_from_job_page(ld) == "2026-12-07"
+    assert date_from_job_page('<small><time datetime="2026-11-30T10:00">Posted Nov 30</time></small>') == "2026-11-30"
+    assert date_from_job_page("<p>no date</p>") == ""
+
+
+def test_workday_job_page_date():
+    from jobradar.models import Job
+    url = "https://acme.wd5.myworkdayjobs.com/careers/job/Israel---Haifa/Engineer_123"
+    job = Job("Engineer", "Acme", "Haifa", url, "workday")
+
+    def handler(request):
+        assert str(request.url).endswith("/wday/cxs/acme/careers/job/Israel---Haifa/Engineer_123")
+        return httpx.Response(200, json={"jobPostingInfo": {"startDate": "2026-10-02"}})
+
+    async def go():
+        async with Http() as http:
+            http.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+            return await REGISTRY["workday"].posted_at(job, http)
+    assert asyncio.run(go()) == "2026-10-02"

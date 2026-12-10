@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..http import FetchError, Http
 from ..models import Board, Job
-from .base import Source, join, register
+from .base import Source, iso_date, join, register
 
 
 @register
@@ -29,3 +29,8 @@ class BambooHR(Source):
             source_id=str(j.get("id", "")),
             department=j.get("departmentLabel") or "",
         )
+
+    async def posted_at(self, job: Job, http: Http) -> str:
+        data = await http.get_json(job.url.rstrip("/") + "/detail")
+        opening = ((data or {}).get("result") or {}).get("jobOpening") or {}
+        return iso_date(opening.get("datePosted"))
