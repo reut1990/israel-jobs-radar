@@ -1,16 +1,25 @@
 name: Build company list
 
+# Weekly (Sunday 03:00 UTC), by hand from Actions -> Build company list -> Run
+# workflow, and when the list-building code changes on main.
 on:
+  schedule:
+    - cron: "0 3 * * 0"
   workflow_dispatch:
     inputs:
       limit:
         description: "Only check the N biggest companies (0 = all)"
         default: "0"
+      discover:
+        description: "Look for new companies (Common Crawl job boards + Wikidata)"
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
       - "scripts/build_seed.py"
       - "scripts/detect_ats.py"
+      - "scripts/discover_companies.py"
       - "data/supplement.csv"
       - ".github/workflows/build-company-list.yml"
 
@@ -22,7 +31,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Discover new companies (adds to data/discovered.csv)
+        if: github.event_name != 'workflow_dispatch' || github.event.inputs.discover == 'true'
+        run: python scripts/discover_companies.py
+      - name: Fetch the Israeli Tech Map (ODbL)
+        run: git clone --depth 1 https://github.com/mluggy/techmap /tmp/techmap
+      - name: Build seed list (tech map + supplement + discovered, never drops a company)
+        run: python scripts/build_seed.py --techmap /tmp/techmap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed
+          path: |
+            data/companies_seed.csv
+            data/discovered.csv
+            data/boards_checked.csv
+            data/crawl_progress.json
+          if-no-files-found: warn
+
   detect:
+    needs: seed
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -35,10 +71,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Fetch the Israeli Tech Map (ODbL)
-        run: git clone --depth 1 https://github.com/mluggy/techmap /tmp/techmap
-      - name: Build seed list
-        run: python scripts/build_seed.py --techmap /tmp/techmap
+      - uses: actions/download-artifact@v4
+        with:
+          name: seed
+          path: data
       - name: Detect job systems (shard ${{ matrix.shard }} of 8)
         run: >
           python scripts/detect_ats.py --shard ${{ matrix.shard }}/8
@@ -47,13 +83,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: shard-${{ matrix.shard }}
-          path: |
-            shard-${{ matrix.shard }}.csv
-            data/companies_seed.csv
+          path: shard-${{ matrix.shard }}.csv
 
   merge:
-    needs: detect
-    if: always()
+    needs: [seed, detect]
+    if: always() && needs.seed.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,11 +97,14 @@ jobs:
       - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
         with:
+          name: seed
+          path: data
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
           path: shards
       - name: Merge shards
-        run: |
-          cp shards/shard-0/data/companies_seed.csv data/companies_seed.csv
-          python scripts/detect_ats.py --merge shards/*/shard-*.csv
+        run: python scripts/detect_ats.py --merge shards/*/shard-*.csv
       - uses: actions/upload-artifact@v4
         with:
           name: companies
@@ -77,6 +114,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
           git add data/companies_seed.csv data/companies.csv data/companies.xlsx
+          for f in data/discovered.csv data/boards_checked.csv data/crawl_progress.json; do [ -f "$f" ] && git add "$f"; done
           git commit -m "Update company list [skip ci]" || echo "no changes"
           git pull --rebase
           git push

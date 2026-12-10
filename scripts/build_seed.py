@@ -5,6 +5,10 @@ Sources:
      companies registered in Israel, with website, category and size.
   2. data/supplement.csv: hand-picked companies and Israeli R&D centres of
      multinationals that the tech map is missing.
+  3. data/discovered.csv: companies found by scripts/discover_companies.py
+     (job boards with Israeli jobs seen on the web, and Wikidata).
+Companies already in the previous companies_seed.csv are always kept, so the
+list only grows.
 
 Output: data/companies_seed.csv (no network needed apart from the git clone).
 
@@ -115,12 +119,69 @@ def main() -> None:
             })
             added += 1
 
+    # Companies found by scripts/discover_companies.py (job boards on the web, Wikidata).
+    def name_keys(name: str) -> list[str]:
+        squashed = re.sub(r"[^a-z0-9\u0590-\u05ff]", "", name.lower())
+        keys = {norm_name(name), squashed, squashed.rstrip("0123456789"),
+                norm_name(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name))}
+        return [k for k in keys if k]
+
+    by_name: dict[str, dict] = {}
+    for r in rows:
+        for k in name_keys(r["name"]):
+            by_name.setdefault(k, r)
+    by_domain = {domain(r["website"]): r for r in rows if domain(r["website"])}
+    discovered = 0
+    disc_path = os.path.join(ROOT, "data", "discovered.csv")
+    if os.path.exists(disc_path):
+        with open(disc_path, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                ats, slug = r.get("ats", ""), r.get("ats_slug", "")
+                uid = ""
+                if ats == "comeet" and "/" in slug:
+                    slug, uid = slug.split("/", 1)
+                keys = name_keys(r["name"]) + ([norm_name(slug.replace("-", " ").replace("_", " "))] if slug else [])
+                match = next((by_name[k] for k in keys if k in by_name), None) or by_domain.get(domain(r.get("website")))
+                if match:
+                    # Already listed: add the job board we found if it had none.
+                    if ats and not match["hint_ats"]:
+                        match.update(hint_ats=ats, hint_slug=slug, hint_uid=uid)
+                    if r["source"] not in match["source"]:
+                        match["source"] += ";" + r["source"]
+                    continue
+                key = f"{ats}-{slug}-{uid}" if ats else domain(r.get("website"))
+                row = {
+                    "id": "disc-" + re.sub(r"[^a-z0-9.-]", "-", key.lower()).strip("-"),
+                    "name": r["name"], "sector": r.get("sector", ""), "size": "",
+                    "website": r.get("website", ""), "careers_url": "", "linkedin_url": "",
+                    "hint_ats": ats, "hint_slug": slug, "hint_uid": uid, "source": r["source"],
+                }
+                rows.append(row)
+                for k in name_keys(r["name"]):
+                    by_name.setdefault(k, row)
+                if domain(row["website"]):
+                    by_domain[domain(row["website"])] = row
+                discovered += 1
+
+    # The list only grows: keep every company from the previous seed, even if a
+    # source dropped it (e.g. it left the tech map).
+    kept = 0
+    if os.path.exists(args.out):
+        ids = {r["id"] for r in rows}
+        with open(args.out, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r["id"] not in ids:
+                    rows.append({k: r.get(k, "") for k in SEED_FIELDS})
+                    ids.add(r["id"])
+                    kept += 1
+
     rows.sort(key=lambda r: r["name"].lower())
     with open(args.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=SEED_FIELDS)
         w.writeheader()
         w.writerows(rows)
-    print(f"wrote {len(rows)} companies ({added} from supplement) to {args.out}")
+    print(f"wrote {len(rows)} companies ({added} from supplement, {discovered} discovered, "
+          f"{kept} kept from the previous list) to {args.out}")
 
 
 if __name__ == "__main__":
