@@ -354,7 +354,7 @@ class Detector:
         if c.get("hint_ats"):
             slug = c["hint_slug"] + (f"/{c['hint_uid']}" if c.get("hint_uid") else "")
             board = f"https://www.comeet.com/jobs/{slug}" if c["hint_ats"] == "comeet" and c.get("hint_uid") else ""
-            hits.append(Hit(c["hint_ats"], slug, board, "tech map"))
+            hits.append(Hit(c["hint_ats"], slug, board, "known board"))
 
         website = c.get("website", "").strip()
         careers_found = c.get("careers_url", "").strip()
@@ -399,7 +399,7 @@ class Detector:
         # to a sister company), then use the first one we can read.
         tokens = [t for t in re.findall(r"[a-z0-9]{3,}", (c["name"] + " " + domain_label(website)).lower())
                   if t not in ("ltd", "inc", "the", "group", "israel", "technologies", "com")]
-        hits.sort(key=lambda h: (h.via != "tech map",
+        hits.sort(key=lambda h: (h.via != "known board",
                                  not any(t in h.slug.lower().replace("-", "") for t in tokens)))
         chosen, result = None, None
         for h in hits:
@@ -593,6 +593,11 @@ def write_outputs(rows: list[dict], out_csv: str, out_xlsx: str) -> None:
         s.append([ats, n, with_il.get(ats, 0)])
     s.append([])
     s.append(["Total companies", len(rows)])
+    s.append([])
+    s.append(["Found by", "Companies"])
+    by_src = Counter(src for r in rows for src in (r.get("source") or "").split(";") if src)
+    for src, n in by_src.most_common():
+        s.append([src, n])
     for cell in s[1]:
         cell.font = Font(bold=True)
     s.column_dimensions["A"].width = 22
