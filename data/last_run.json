@@ -1,107 +1,106 @@
 {
-  "run_at": "2026-12-09T11:16Z",
-  "seconds": 61,
-  "israeli_jobs_before_dedup": 6314,
-  "unique_jobs": 4680,
-  "duplicates_removed": 1634,
-  "jobs_found_on_several_sources": 1364,
-  "duplicates_within_one_source": 109,
+  "run_at": "2026-12-10T04:11Z",
+  "seconds": 71,
+  "israeli_jobs_before_dedup": 6233,
+  "unique_jobs": 4617,
+  "duplicates_removed": 1616,
+  "jobs_found_on_several_sources": 1352,
+  "duplicates_within_one_source": 107,
   "overlap_by_sources": {
-    "comeet + techmap": 773,
+    "comeet + techmap": 768,
     "techmap + workday": 274,
-    "greenhouse + techmap": 147,
-    "lever + techmap": 80,
+    "greenhouse + techmap": 146,
+    "lever + techmap": 81,
     "ashby + techmap": 70,
-    "careers-page + techmap": 13,
-    "eightfold + techmap": 2,
-    "bamboohr + techmap": 2,
+    "careers-page + techmap": 8,
     "hibob + techmap": 2,
+    "bamboohr + techmap": 2,
     "techmap + workable": 1
   },
-  "companies_with_jobs": 736,
+  "companies_with_jobs": 725,
   "store": {
-    "new": 19,
+    "new": 34,
     "reopened": 0,
-    "open": 4680,
-    "closed_now": 13
+    "open": 4617,
+    "closed_now": 91
   },
   "per_source": {
     "ashby": {
       "boards": 61,
       "boards_ok": 60,
-      "jobs_all_locations": 1096,
-      "jobs_israel": 198,
-      "boards_with_israeli_jobs": 33,
+      "jobs_all_locations": 1101,
+      "jobs_israel": 200,
+      "boards_with_israeli_jobs": 34,
       "boards_failed": 1
     },
     "bamboohr": {
       "boards": 16,
-      "boards_failed": 4,
       "boards_ok": 12,
-      "jobs_all_locations": 84,
+      "jobs_all_locations": 88,
       "jobs_israel": 12,
-      "boards_with_israeli_jobs": 3
+      "boards_with_israeli_jobs": 3,
+      "boards_failed": 4
     },
     "breezy": {
       "boards": 6,
+      "boards_failed": 2,
       "boards_ok": 4,
       "jobs_all_locations": 1,
       "jobs_israel": 1,
-      "boards_with_israeli_jobs": 1,
-      "boards_failed": 2
+      "boards_with_israeli_jobs": 1
     },
     "careers-page": {
       "boards": 1650,
-      "boards_failed": 283,
-      "boards_ok": 1367,
-      "jobs_all_locations": 422,
-      "jobs_israel": 392,
-      "boards_with_israeli_jobs": 124
+      "boards_failed": 311,
+      "boards_ok": 1339,
+      "jobs_all_locations": 349,
+      "jobs_israel": 319,
+      "boards_with_israeli_jobs": 105
     },
     "comeet": {
       "boards": 279,
       "boards_failed": 32,
       "boards_ok": 247,
-      "jobs_all_locations": 3125,
-      "jobs_israel": 1247,
+      "jobs_all_locations": 3138,
+      "jobs_israel": 1250,
       "boards_with_israeli_jobs": 193
     },
     "eightfold": {
       "boards": 6,
       "boards_failed": 5,
       "boards_ok": 1,
-      "jobs_all_locations": 4,
-      "jobs_israel": 4,
+      "jobs_all_locations": 1,
+      "jobs_israel": 1,
       "boards_with_israeli_jobs": 1
     },
     "gem": {
       "boards": 2,
       "boards_ok": 2,
-      "jobs_all_locations": 17,
+      "jobs_all_locations": 15,
       "jobs_israel": 0,
       "boards_with_israeli_jobs": 0
     },
     "greenhouse": {
       "boards": 112,
       "boards_ok": 104,
-      "jobs_all_locations": 4622,
-      "jobs_israel": 494,
+      "jobs_all_locations": 4589,
+      "jobs_israel": 492,
       "boards_with_israeli_jobs": 69,
       "boards_failed": 8
     },
     "hibob": {
       "boards": 9,
+      "boards_failed": 3,
       "boards_ok": 6,
-      "jobs_all_locations": 162,
+      "jobs_all_locations": 158,
       "jobs_israel": 5,
-      "boards_with_israeli_jobs": 3,
-      "boards_failed": 3
+      "boards_with_israeli_jobs": 3
     },
     "lever": {
       "boards": 24,
       "boards_ok": 22,
-      "jobs_all_locations": 815,
-      "jobs_israel": 220,
+      "jobs_all_locations": 828,
+      "jobs_israel": 223,
       "boards_with_israeli_jobs": 12,
       "boards_failed": 2
     },
@@ -116,7 +115,7 @@
     "pinpoint": {
       "boards": 2,
       "boards_ok": 2,
-      "jobs_all_locations": 231,
+      "jobs_all_locations": 230,
       "jobs_israel": 2,
       "boards_with_israeli_jobs": 1
     },
@@ -131,7 +130,7 @@
     "rippling": {
       "boards": 7,
       "boards_ok": 6,
-      "jobs_all_locations": 101,
+      "jobs_all_locations": 106,
       "jobs_israel": 8,
       "boards_with_israeli_jobs": 5,
       "boards_failed": 1
@@ -144,7 +143,7 @@
       "boards_with_israeli_jobs": 17
     },
     "techmap": {
-      "jobs_israel": 3060
+      "jobs_israel": 3049
     },
     "workable": {
       "boards": 16,
@@ -164,21 +163,21 @@
     }
   },
   "top_errors": {
-    "careers-page: HTTP 404": 93,
-    "careers-page: HTTP 403": 65,
+    "careers-page: HTTP 403": 85,
+    "careers-page: HTTP 404": 81,
+    "careers-page: timeout": 44,
     "comeet: no Comeet token or positions on board page": 24,
-    "careers-page: RemoteProtocolError: Server disconnected without sending a r": 23,
+    "careers-page: ConnectTimeout: ": 22,
     "careers-page: ConnectError: [Errno -2] Name or service not known": 17,
     "careers-page: HTTP 405": 11,
-    "careers-page: ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate v": 10,
+    "careers-page: ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate v": 9,
     "comeet: no Comeet board": 8,
     "greenhouse: HTTP 404": 8,
-    "careers-page: ConnectError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert ": 8,
-    "careers-page: ConnectTimeout: ": 8,
     "careers-page: ConnectError: [Errno -5] No address associated with hostname": 7,
-    "careers-page: FetchError: HTTP 520": 7,
     "careers-page: ConnectError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls a": 6,
-    "careers-page: FetchError: HTTP 502": 5
+    "careers-page: ConnectError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert ": 6,
+    "bamboohr: not JSON": 4,
+    "careers-page: FetchError: HTTP 500": 4
   },
-  "techmap_dropped_as_closed": 623
+  "techmap_dropped_as_closed": 634
 }
