@@ -106,7 +106,7 @@ def board_from_url(ats: str, url: str) -> tuple[str, str] | None:
 
 def prettify(slug: str) -> str:
     s = slug.split("/")[0]
-    s = re.sub(r"(careers?|jobs|inc|ltd|hq)$", "", s, flags=re.I) or s
+    s = re.sub(r"(careers?|jobs|inc|ltd|hq)?\d*$", "", s, flags=re.I) or s
     s = re.sub(r"[-_.]+", " ", s).strip()
     return s.upper() if len(s) <= 4 else s.title()
 

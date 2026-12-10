@@ -120,7 +120,16 @@ def main() -> None:
             added += 1
 
     # Companies found by scripts/discover_companies.py (job boards on the web, Wikidata).
-    by_name = {norm_name(r["name"]): r for r in rows}
+    def name_keys(name: str) -> list[str]:
+        squashed = re.sub(r"[^a-z0-9\u0590-\u05ff]", "", name.lower())
+        keys = {norm_name(name), squashed, squashed.rstrip("0123456789"),
+                norm_name(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name))}
+        return [k for k in keys if k]
+
+    by_name: dict[str, dict] = {}
+    for r in rows:
+        for k in name_keys(r["name"]):
+            by_name.setdefault(k, r)
     by_domain = {domain(r["website"]): r for r in rows if domain(r["website"])}
     discovered = 0
     disc_path = os.path.join(ROOT, "data", "discovered.csv")
@@ -131,7 +140,8 @@ def main() -> None:
                 uid = ""
                 if ats == "comeet" and "/" in slug:
                     slug, uid = slug.split("/", 1)
-                match = by_name.get(norm_name(r["name"])) or by_domain.get(domain(r.get("website")))
+                keys = name_keys(r["name"]) + ([norm_name(slug.replace("-", " ").replace("_", " "))] if slug else [])
+                match = next((by_name[k] for k in keys if k in by_name), None) or by_domain.get(domain(r.get("website")))
                 if match:
                     # Already listed: add the job board we found if it had none.
                     if ats and not match["hint_ats"]:
@@ -147,7 +157,8 @@ def main() -> None:
                     "hint_ats": ats, "hint_slug": slug, "hint_uid": uid, "source": r["source"],
                 }
                 rows.append(row)
-                by_name[norm_name(r["name"])] = row
+                for k in name_keys(r["name"]):
+                    by_name.setdefault(k, row)
                 if domain(row["website"]):
                     by_domain[domain(row["website"])] = row
                 discovered += 1
