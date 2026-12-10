@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from ..http import FetchError, Http
 from ..locations import is_israel
 from ..models import Board, Job
-from .base import Source, join, register
+from .base import Source, iso_date, join, register
 
 PAGE = 20
 MAX_JOBS = 1000
@@ -103,3 +103,12 @@ class Workday(Source):
             )
 
         return list(await asyncio.gather(*(one(p) for p in postings)))
+
+    async def posted_at(self, job: Job, http: Http) -> str:
+        """The job's own page has its start (publish) date, e.g. "startDate": "2026-11-20"."""
+        m = re.match(r"https://([^.]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)(/job/.+)", job.url)
+        if not m:
+            return ""
+        tenant, wd, site, path = m.groups()
+        data = await http.get_json(f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}{path}")
+        return iso_date((data.get("jobPostingInfo") or {}).get("startDate"))

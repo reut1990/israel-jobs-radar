@@ -60,3 +60,14 @@ def test_change_log_is_appended_per_month(tmp_path):
     lines = open(path).read().splitlines()
     assert path.endswith("2026-12.csv") and len(lines) == 3
     assert lines[1].split(",")[1] == "new" and lines[2].split(",")[1] == "closed"
+
+
+def test_posted_date_never_moves_forward(tmp_path):
+    s = JobStore(str(tmp_path / "jobs.csv"))
+    a = j("A")
+    a.posted_at = "2026-11-20"
+    s.update(group_duplicates([a]), set(), now="2026-12-01T10:00Z")
+    b = j("A")
+    b.posted_at = "2026-12-09"     # Comeet's date is the last edit: it moves when the job is edited
+    s.update(group_duplicates([b]), set(), now="2026-12-09T10:00Z")
+    assert list(s.rows.values())[0]["posted_at"] == "2026-11-20"

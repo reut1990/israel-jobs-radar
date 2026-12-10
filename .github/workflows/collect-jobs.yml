@@ -1,10 +1,12 @@
 name: Collect jobs
 
-# Every hour (GitHub may start scheduled runs a few minutes late), and by hand
-# from Actions -> Collect jobs -> Run workflow.
+# Hourly. GitHub often skips scheduled runs (only one of the first 16 hourly runs
+# happened), so the schedule fires every 20 minutes and a run skips itself when
+# the last collection is less than 45 minutes old. Also runs by hand from
+# Actions -> Collect jobs -> Run workflow.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:
     inputs:
       only:
@@ -25,17 +27,31 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Skip if the last collection is recent
+        id: fresh
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(python3 -c "import json; print(json.load(open('data/last_run.json'))['run_at'])" 2>/dev/null || echo "")
+          age=$(( ( $(date -u +%s) - $(date -u -d "${last%Z}" +%s 2>/dev/null || echo 0) ) / 60 ))
+          echo "Last collection: $last ($age minutes ago)"
+          if [ -n "$last" ] && [ "$age" -lt 45 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.fresh.outputs.skip != 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests
+      - if: steps.fresh.outputs.skip != 'true'
+        run: pip install -r requirements.txt pytest
+      - if: steps.fresh.outputs.skip != 'true'
+        run: python -m pytest -q tests
       - name: Fetch the Israeli Tech Map (ODbL)
+        if: steps.fresh.outputs.skip != 'true'
         run: git clone --depth 1 https://github.com/mluggy/techmap /tmp/techmap
       - name: Collect jobs
+        if: steps.fresh.outputs.skip != 'true'
         run: python -m jobradar.collect --techmap /tmp/techmap --only "${{ github.event.inputs.only || '' }}"
       - name: Commit results
+        if: steps.fresh.outputs.skip != 'true' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
