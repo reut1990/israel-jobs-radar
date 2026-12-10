@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from detect_ats import ATS_PATTERNS, BAD_SLUGS  # noqa: E402
 from jobradar.http import FetchError, Http  # noqa: E402
-from jobradar.locations import is_israel  # noqa: E402
+from jobradar.locations import israeli_city  # noqa: E402
 from jobradar.models import Board  # noqa: E402
 from jobradar.sources import REGISTRY  # noqa: E402
 
@@ -46,17 +46,25 @@ FIELDS = ["name", "website", "sector", "ats", "ats_slug", "ats_board_url", "isra
 
 # Common Crawl URL patterns per job system.
 CC_QUERIES = [
-    ("greenhouse", "boards.greenhouse.io/*", "prefix"),
-    ("greenhouse", "job-boards.greenhouse.io/*", "prefix"),
-    ("lever", "jobs.lever.co/*", "prefix"),
-    ("ashby", "jobs.ashbyhq.com/*", "prefix"),
-    ("comeet", "www.comeet.com/jobs/*", "prefix"),
-    ("workable", "apply.workable.com/*", "prefix"),
+    ("comeet", "www.comeet.com/jobs/", "prefix"),
+    ("greenhouse", "boards.greenhouse.io", "domain"),
+    ("greenhouse", "job-boards.greenhouse.io", "domain"),
+    ("lever", "jobs.lever.co", "domain"),
+    ("ashby", "jobs.ashbyhq.com", "domain"),
+    ("workable", "apply.workable.com", "domain"),
     ("breezy", "breezy.hr", "domain"),
-    ("smartrecruiters", "jobs.smartrecruiters.com/*", "prefix"),
-    ("smartrecruiters", "careers.smartrecruiters.com/*", "prefix"),
+    ("smartrecruiters", "jobs.smartrecruiters.com", "domain"),
+    ("smartrecruiters", "careers.smartrecruiters.com", "domain"),
     ("workday", "myworkdayjobs.com", "domain"),
 ]
+PROGRESS = os.path.join(ROOT, "data", "crawl_progress.json")  # index pages already read, per crawl
+# Workday sites that are not public job boards.
+WORKDAY_SKIP = re.compile(r"intern(al)?_|internal|contingent|nonpublic|non_public|alumni|employee", re.I)
+# Places that share a name with a city outside Israel (Nazareth PA, Jerusalem OH, ...):
+# only trusted when the location also says Israel.
+AMBIGUOUS_CITIES = {"Nazareth", "Jerusalem", "Arad", "Ariel", "Lod", "Nesher", "Afula", "Kadima-Tzoran",
+                    "Glilot", "Eilat", "Dimona", "Hadera", "Shoham", "Yehud", "Sderot"}
+COUNTRY_RE = re.compile(r"\bisrael\b|\bISR\b|\bIL\b|ישראל", re.I)
 READABLE = {"greenhouse", "lever", "ashby", "comeet", "workable", "breezy", "smartrecruiters", "workday"}
 
 TECH_WORDS = re.compile(
@@ -67,9 +75,10 @@ TECH_WORDS = re.compile(
 )
 WIKIDATA_QUERY = """
 SELECT ?c ?cLabel ?website (GROUP_CONCAT(DISTINCT ?kindLabel; separator=" | ") AS ?kinds) WHERE {
+  VALUES ?type { wd:Q4830453 wd:Q6881511 wd:Q783794 wd:Q891723 wd:Q1058914 wd:Q18388277 wd:Q210167
+                 wd:Q658255 wd:Q20730955 wd:Q2995256 wd:Q166280 }
+  ?c wdt:P31 ?type ; wdt:P856 ?website .
   { ?c wdt:P17 wd:Q801 . } UNION { ?c wdt:P159 ?hq . ?hq wdt:P17 wd:Q801 . }
-  ?c wdt:P856 ?website .
-  ?c wdt:P31/wdt:P279* wd:Q4830453 .
   FILTER NOT EXISTS { ?c wdt:P576 ?dissolved . }
   OPTIONAL { { ?c wdt:P452 ?kind . } UNION { ?c wdt:P31 ?kind . }
              ?kind rdfs:label ?kindLabel . FILTER(LANG(?kindLabel) = "en") }
@@ -87,6 +96,8 @@ def board_from_url(ats: str, url: str) -> tuple[str, str] | None:
         m = rx.search(url)
         if m:
             slug, board = conv(m)
+            if ats == "workday" and WORKDAY_SKIP.search(slug):
+                return None
             parts = {x.lower() for x in slug.split("/")}
             if not parts & (BAD_SLUGS | {"workday", "wday", "www", "login"}) and len(slug) > 1:
                 return slug, board
@@ -96,7 +107,8 @@ def board_from_url(ats: str, url: str) -> tuple[str, str] | None:
 def prettify(slug: str) -> str:
     s = slug.split("/")[0]
     s = re.sub(r"(careers?|jobs|inc|ltd|hq)$", "", s, flags=re.I) or s
-    return re.sub(r"[-_.]+", " ", s).strip().title()
+    s = re.sub(r"[-_.]+", " ", s).strip()
+    return s.upper() if len(s) <= 4 else s.title()
 
 
 def norm(name: str) -> str:
@@ -107,41 +119,55 @@ def norm(name: str) -> str:
 # ---------------------------------------------------------------- Common Crawl
 
 def cc_boards(crawls: int, max_pages: int, deadline: float) -> dict[tuple[str, str], str]:
-    """{(ats, slug): board url} for every job board seen in the latest crawls (stops at `deadline`)."""
+    """{(ats, slug): board url} for job boards in the latest crawls' URL index.
+
+    The index is slow (about a minute a page), so each run reads up to `max_pages`
+    new pages per pattern and remembers where it stopped in data/crawl_progress.json;
+    the next run goes on from there. Stops at `deadline`.
+    """
     found: dict[tuple[str, str], str] = {}
-    with httpx.Client(timeout=120, headers={"User-Agent": "israel-jobs-radar company discovery"}) as cc:
-        info = cc.get("https://index.commoncrawl.org/collinfo.json").json()
-        apis = [c["cdx-api"] for c in info[:crawls]]
-        for api in apis:
-            for ats, pattern, match in CC_QUERIES:
-                if time.time() > deadline:
-                    print("  Common Crawl time budget used up, going on with what we have", flush=True)
-                    return found
-                params = {"url": pattern, "output": "json", "fl": "url", "matchType": match}
-                try:
-                    pages = _cc_get(cc, api, {**params, "showNumPages": "true"}).json().get("pages", 0)
-                except Exception as e:  # noqa: BLE001
-                    print(f"  {pattern}: {e}", flush=True)
-                    continue
-                before = len(found)
-                for page in range(min(pages, max_pages)):
+    progress = json.load(open(PROGRESS)) if os.path.exists(PROGRESS) else {}
+    try:
+        with httpx.Client(timeout=180, headers={"User-Agent": "israel-jobs-radar company discovery"}) as cc:
+            info = cc.get("https://index.commoncrawl.org/collinfo.json").json()
+            for crawl in info[:crawls]:
+                api, cid = crawl["cdx-api"], crawl["id"]
+                done = progress.setdefault(cid, {})
+                for ats, pattern, match in CC_QUERIES:
                     if time.time() > deadline:
-                        break
+                        print("  Common Crawl time budget used up, going on with what we have", flush=True)
+                        return found
+                    params = {"url": pattern, "output": "json", "fl": "url", "matchType": match}
+                    state = done.setdefault(pattern, {"pages": None, "next": 0})
                     try:
-                        r = _cc_get(cc, api, {**params, "page": page})
+                        if state["pages"] is None:
+                            state["pages"] = _cc_get(cc, api, {**params, "showNumPages": "true"}).json().get("pages", 0)
                     except Exception as e:  # noqa: BLE001
-                        print(f"  {pattern} page {page}: {e}", flush=True)
+                        print(f"  {cid} {pattern}: {e}", flush=True)
                         continue
-                    for line in r.text.splitlines():
+                    before, first = len(found), state["next"]
+                    while state["next"] < state["pages"] and state["next"] - first < max_pages:
+                        if time.time() > deadline:
+                            break
                         try:
-                            url = json.loads(line)["url"]
-                        except (ValueError, KeyError):
-                            continue
-                        hit = board_from_url(ats, url)
-                        if hit:
-                            found.setdefault((ats, hit[0].lower()), hit[1])
-                print(f"{api.rsplit('/', 1)[-1]} {pattern}: {pages} pages, +{len(found) - before} boards",
-                      flush=True)
+                            r = _cc_get(cc, api, {**params, "page": state["next"]})
+                        except Exception as e:  # noqa: BLE001
+                            print(f"  {cid} {pattern} page {state['next']}: {e}", flush=True)
+                            break
+                        for line in r.text.splitlines():
+                            try:
+                                url = json.loads(line)["url"]
+                            except (ValueError, KeyError):
+                                continue
+                            hit = board_from_url(ats, url)
+                            if hit:
+                                found.setdefault((ats, hit[0].lower()), hit[1])
+                        state["next"] += 1
+                    print(f"{cid} {pattern}: pages {first}-{state['next']} of {state['pages']}, "
+                          f"+{len(found) - before} boards", flush=True)
+    finally:
+        with open(PROGRESS, "w") as fh:
+            json.dump(progress, fh, indent=1, sort_keys=True)
     return found
 
 
@@ -179,7 +205,7 @@ async def keep_israeli(boards: dict[tuple[str, str], str], concurrency: int, dea
                     jobs = await asyncio.wait_for(REGISTRY[ats].fetch(board, http), timeout=120)
                 except (FetchError, asyncio.TimeoutError, Exception):  # noqa: BLE001
                     jobs = None  # unreadable now: try again next run
-                il = [j for j in jobs or [] if is_israel(j.location)]
+                il = [j for j in jobs or [] if strictly_israel(j.location)]
                 if jobs is not None:
                         checked[key] = {"ats": ats, "ats_slug": slug, "ats_board_url": board_url,
                                     "checked_on": date.today().isoformat(), "israel_jobs": len(il)}
@@ -194,6 +220,25 @@ async def keep_israeli(boards: dict[tuple[str, str], str], concurrency: int, dea
 
         await asyncio.gather(*(check(k, u) for k, u in boards.items()))
     return out
+
+
+def strictly_israel(location: str) -> bool:
+    city = israeli_city(location)
+    return bool(city) and (city not in AMBIGUOUS_CITIES or bool(COUNTRY_RE.search(location)))
+
+
+def one_board_per_workday_tenant(rows: list[dict]) -> list[dict]:
+    """A Workday tenant often has several sites; keep the one with the most Israeli jobs."""
+    best: dict[str, dict] = {}
+    out = []
+    for r in rows:
+        if r["ats"] != "workday":
+            out.append(r)
+            continue
+        tenant = r["ats_slug"].split("/")[0].lower()
+        if tenant not in best or r["israel_jobs_when_found"] > best[tenant]["israel_jobs_when_found"]:
+            best[tenant] = r
+    return out + list(best.values())
 
 
 def _orig_slug(board_url: str, key: tuple[str, str]) -> str:
@@ -307,7 +352,7 @@ def append(rows: list[dict]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--crawls", type=int, default=2, help="how many of the latest Common Crawl crawls to read")
-    ap.add_argument("--max-pages", type=int, default=30, help="max index pages per pattern per crawl")
+    ap.add_argument("--max-pages", type=int, default=6, help="max new index pages per pattern per crawl in one run")
     ap.add_argument("--concurrency", type=int, default=80)
     ap.add_argument("--skip-wikidata", action="store_true")
     ap.add_argument("--skip-crawl", action="store_true")
@@ -345,6 +390,9 @@ def main() -> None:
         print(f"Common Crawl: {len(boards)} boards, {len(unknown)} to read (new or not read in "
               f"{args.recheck_days} days)", flush=True)
         israeli = asyncio.run(keep_israeli(unknown, args.concurrency, start + budget, checked))
+        known_tenants = {s.split("/")[0] for a, s in known_boards if a == "workday"}
+        israeli = [r for r in one_board_per_workday_tenant(israeli)
+                   if not (r["ats"] == "workday" and r["ats_slug"].split("/")[0].lower() in known_tenants)]
         save_checked(checked)
         for r in israeli:
             r.update(first_seen=today, source=f"commoncrawl:{r['ats']}")
