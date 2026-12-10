@@ -24,7 +24,7 @@ import os
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 
@@ -39,6 +39,8 @@ from jobradar.models import Board  # noqa: E402
 from jobradar.sources import REGISTRY  # noqa: E402
 
 DISCOVERED = os.path.join(ROOT, "data", "discovered.csv")
+CHECKED = os.path.join(ROOT, "data", "boards_checked.csv")  # every crawled board we have read
+CHECKED_FIELDS = ["ats", "ats_slug", "ats_board_url", "checked_on", "israel_jobs"]
 FIELDS = ["name", "website", "sector", "ats", "ats_slug", "ats_board_url", "israel_jobs_when_found",
           "first_seen", "source"]
 
@@ -104,14 +106,17 @@ def norm(name: str) -> str:
 
 # ---------------------------------------------------------------- Common Crawl
 
-def cc_boards(crawls: int, max_pages: int) -> dict[tuple[str, str], str]:
-    """{(ats, slug): board url} for every job board seen in the latest crawls."""
+def cc_boards(crawls: int, max_pages: int, deadline: float) -> dict[tuple[str, str], str]:
+    """{(ats, slug): board url} for every job board seen in the latest crawls (stops at `deadline`)."""
     found: dict[tuple[str, str], str] = {}
     with httpx.Client(timeout=120, headers={"User-Agent": "israel-jobs-radar company discovery"}) as cc:
         info = cc.get("https://index.commoncrawl.org/collinfo.json").json()
         apis = [c["cdx-api"] for c in info[:crawls]]
         for api in apis:
             for ats, pattern, match in CC_QUERIES:
+                if time.time() > deadline:
+                    print("  Common Crawl time budget used up, going on with what we have", flush=True)
+                    return found
                 params = {"url": pattern, "output": "json", "fl": "url", "matchType": match}
                 try:
                     pages = _cc_get(cc, api, {**params, "showNumPages": "true"}).json().get("pages", 0)
@@ -120,6 +125,8 @@ def cc_boards(crawls: int, max_pages: int) -> dict[tuple[str, str], str]:
                     continue
                 before = len(found)
                 for page in range(min(pages, max_pages)):
+                    if time.time() > deadline:
+                        break
                     try:
                         r = _cc_get(cc, api, {**params, "page": page})
                     except Exception as e:  # noqa: BLE001
@@ -150,8 +157,10 @@ def _cc_get(cc: httpx.Client, api: str, params: dict) -> httpx.Response:
     return r
 
 
-async def keep_israeli(boards: dict[tuple[str, str], str], concurrency: int) -> list[dict]:
-    """Read each board and keep the ones with jobs in Israel."""
+async def keep_israeli(boards: dict[tuple[str, str], str], concurrency: int, deadline: float,
+                       checked: dict[tuple[str, str], dict]) -> list[dict]:
+    """Read each board and keep the ones with jobs in Israel. Every board read is
+    recorded in `checked` so later runs skip it."""
     out: list[dict] = []
     done = 0
     start = time.time()
@@ -163,12 +172,17 @@ async def keep_israeli(boards: dict[tuple[str, str], str], concurrency: int) -> 
             ats, _ = key
             slug = _orig_slug(board_url, key)
             async with sem:
+                if time.time() > deadline:
+                    return
                 board = Board(ats=ats, slug=slug, company=prettify(slug), board_url=board_url)
                 try:
                     jobs = await asyncio.wait_for(REGISTRY[ats].fetch(board, http), timeout=120)
                 except (FetchError, asyncio.TimeoutError, Exception):  # noqa: BLE001
-                    jobs = []
-                il = [j for j in jobs if is_israel(j.location)]
+                    jobs = None  # unreadable now: try again next run
+                il = [j for j in jobs or [] if is_israel(j.location)]
+                if jobs is not None:
+                        checked[key] = {"ats": ats, "ats_slug": slug, "ats_board_url": board_url,
+                                    "checked_on": date.today().isoformat(), "israel_jobs": len(il)}
                 if il:
                     name = await company_name(http, ats, slug) or prettify(slug)
                     out.append({"name": name, "ats": ats, "ats_slug": slug, "ats_board_url": board_url,
@@ -266,6 +280,20 @@ def _domain(url: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
+def load_checked() -> dict[tuple[str, str], dict]:
+    if not os.path.exists(CHECKED):
+        return {}
+    with open(CHECKED, encoding="utf-8") as fh:
+        return {(r["ats"], r["ats_slug"].lower()): r for r in csv.DictReader(fh)}
+
+
+def save_checked(checked: dict[tuple[str, str], dict]) -> None:
+    with open(CHECKED, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CHECKED_FIELDS)
+        w.writeheader()
+        w.writerows(sorted(checked.values(), key=lambda r: (r["ats"], r["ats_slug"].lower())))
+
+
 def append(rows: list[dict]) -> None:
     exists = os.path.exists(DISCOVERED)
     with open(DISCOVERED, "a", newline="", encoding="utf-8") as fh:
@@ -283,6 +311,8 @@ def main() -> None:
     ap.add_argument("--concurrency", type=int, default=80)
     ap.add_argument("--skip-wikidata", action="store_true")
     ap.add_argument("--skip-crawl", action="store_true")
+    ap.add_argument("--minutes", type=float, default=100, help="time budget for the Common Crawl part")
+    ap.add_argument("--recheck-days", type=int, default=28, help="re-read boards without Israeli jobs after N days")
     args = ap.parse_args()
 
     today = date.today().isoformat()
@@ -303,10 +333,19 @@ def main() -> None:
             print(f"Wikidata failed: {e}", flush=True)
 
     if not args.skip_crawl:
-        boards = cc_boards(args.crawls, args.max_pages)
-        unknown = {k: v for k, v in boards.items() if k[0] in READABLE and k not in known_boards}
-        print(f"Common Crawl: {len(boards)} boards, {len(unknown)} not in our list yet; reading them", flush=True)
-        israeli = asyncio.run(keep_israeli(unknown, args.concurrency))
+        start = time.time()
+        budget = args.minutes * 60
+        boards = cc_boards(args.crawls, args.max_pages, start + budget * 0.5)
+        checked = load_checked()
+        recheck_before = (date.today() - timedelta(days=args.recheck_days)).isoformat()
+        unknown = {k: v for k, v in boards.items() if k[0] in READABLE and k not in known_boards
+                   and checked.get(k, {}).get("checked_on", "") < recheck_before}
+        # Boards never read before go first.
+        unknown = dict(sorted(unknown.items(), key=lambda kv: kv[0] in checked))
+        print(f"Common Crawl: {len(boards)} boards, {len(unknown)} to read (new or not read in "
+              f"{args.recheck_days} days)", flush=True)
+        israeli = asyncio.run(keep_israeli(unknown, args.concurrency, start + budget, checked))
+        save_checked(checked)
         for r in israeli:
             r.update(first_seen=today, source=f"commoncrawl:{r['ats']}")
         new_rows += israeli

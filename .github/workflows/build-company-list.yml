@@ -53,6 +53,7 @@ jobs:
           path: |
             data/companies_seed.csv
             data/discovered.csv
+            data/boards_checked.csv
           if-no-files-found: warn
 
   detect:
@@ -112,7 +113,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
           git add data/companies_seed.csv data/companies.csv data/companies.xlsx
-          [ -f data/discovered.csv ] && git add data/discovered.csv
+          for f in data/discovered.csv data/boards_checked.csv; do [ -f "$f" ] && git add "$f"; done
           git commit -m "Update company list [skip ci]" || echo "no changes"
           git pull --rebase
           git push
