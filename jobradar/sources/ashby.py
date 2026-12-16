@@ -28,4 +28,5 @@ class Ashby(Source):
             source_id=j.get("id", ""),
             posted_at=iso_date(j.get("publishedAt")),
             department=j.get("department") or "",
+            description=j.get("descriptionHtml") or j.get("descriptionPlain") or "",
         )

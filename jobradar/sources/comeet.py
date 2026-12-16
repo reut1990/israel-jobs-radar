@@ -23,7 +23,7 @@ class Comeet(Source):
 
     async def fetch(self, board: Board, http: Http) -> list[Job]:
         if "careers-api" in board.api_url and "token=" in board.api_url:
-            return self.parse_all(await http.get_json(board.api_url), board)
+            return self.parse_all(await http.get_json(board.api_url + "&details=true"), board)
         if not board.board_url:
             raise FetchError("no Comeet board")
         html, _ = await http.get_text(board.board_url)
@@ -31,7 +31,7 @@ class Comeet(Source):
         tok = TOKEN_RE.search(html)
         if tok:
             url = f"https://www.comeet.co/careers-api/2.0/company/{uid}/positions?token={tok.group(1)}"
-            return self.parse_all(await http.get_json(url), board)
+            return self.parse_all(await http.get_json(url + "&details=true"), board)
         m = EMBEDDED_RE.search(html)
         if m:
             return self.parse_all(json.loads(m.group(1)), board)
@@ -53,4 +53,6 @@ class Comeet(Source):
             source_id=p.get("uid", ""),
             posted_at=iso_date(p.get("time_updated")),
             department=p.get("department") or "",
+            description="\n".join(f"<h3>{d.get('name', '')}</h3>{d.get('value') or ''}"
+                                  for d in p.get("details") or [] if isinstance(d, dict)),
         )

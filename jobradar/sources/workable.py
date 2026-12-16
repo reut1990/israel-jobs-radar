@@ -11,7 +11,7 @@ class Workable(Source):
     ats = "workable"
 
     async def fetch(self, board: Board, http: Http) -> list[Job]:
-        data = await http.get_json(f"https://apply.workable.com/api/v1/widget/accounts/{board.slug}")
+        data = await http.get_json(f"https://apply.workable.com/api/v1/widget/accounts/{board.slug}?details=true")
         if not isinstance(data, dict) or "jobs" not in data:
             raise FetchError("unexpected response")
         return [self.parse(j, board) for j in data["jobs"]]
@@ -27,4 +27,5 @@ class Workable(Source):
             source_id=j.get("shortcode", ""),
             posted_at=iso_date(j.get("published_on") or j.get("created_at")),
             department=j.get("department") or "",
+            description="\n".join(j.get(k) or "" for k in ("description", "requirements", "benefits")),
         )

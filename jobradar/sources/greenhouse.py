@@ -9,7 +9,7 @@ from .base import Source, iso_date, join, register
 @register
 class Greenhouse(Source):
     ats = "greenhouse"
-    api = "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
+    api = "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
 
     async def fetch(self, board: Board, http: Http) -> list[Job]:
         data = await http.get_json(self.api.format(slug=board.slug))
@@ -27,4 +27,6 @@ class Greenhouse(Source):
             source=self.ats,
             source_id=str(j.get("id", "")),
             posted_at=iso_date(j.get("first_published")),
+            description=j.get("content") or "",
+            department=", ".join(d.get("name", "") for d in j.get("departments") or [] if d.get("name")),
         )

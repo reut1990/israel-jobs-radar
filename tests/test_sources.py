@@ -132,10 +132,10 @@ def test_workday_job_page_date():
 
     def handler(request):
         assert str(request.url).endswith("/wday/cxs/acme/careers/job/Israel---Haifa/Engineer_123")
-        return httpx.Response(200, json={"jobPostingInfo": {"startDate": "2026-10-02"}})
+        return httpx.Response(200, json={"jobPostingInfo": {"startDate": "2026-10-02", "jobDescription": "<p>Build things</p>"}})
 
     async def go():
         async with Http() as http:
             http.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-            return await REGISTRY["workday"].posted_at(job, http)
-    assert asyncio.run(go()) == "2026-10-02"
+            return await REGISTRY["workday"].details(job, http)
+    assert asyncio.run(go()) == ("2026-10-02", "<p>Build things</p>")

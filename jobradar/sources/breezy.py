@@ -28,4 +28,5 @@ class Breezy(Source):
             source_id=j.get("id", ""),
             posted_at=iso_date(j.get("published_date")),
             department=j.get("department") or "",
+            description=j.get("description") or "",
         )

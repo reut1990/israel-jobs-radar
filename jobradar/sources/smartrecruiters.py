@@ -37,3 +37,12 @@ class SmartRecruiters(Source):
             posted_at=iso_date(j.get("releasedDate")),
             department=(j.get("department") or {}).get("label", ""),
         )
+
+    async def details(self, job: Job, http: Http) -> tuple[str, str]:
+        """The posting's own record has the job ad text (the list has only titles)."""
+        slug = job.url.rstrip("/").split("/")[-2]
+        data = await http.get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{job.source_id}")
+        sections = ((data or {}).get("jobAd") or {}).get("sections") or {}
+        parts = [f"<h3>{sec.get('title', '')}</h3>{sec.get('text', '')}"
+                 for key, sec in sections.items() if key != "companyDescription" and isinstance(sec, dict)]
+        return iso_date((data or {}).get("releasedDate")), "\n".join(parts)

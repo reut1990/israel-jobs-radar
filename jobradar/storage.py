@@ -17,7 +17,7 @@ from .dedup import content_key, id_keys, norm_company, stable_id
 from .models import Job, StoredJob
 
 FIELDS = ["id", "title", "company", "location", "city", "department", "url", "other_urls", "sources",
-          "posted_at", "first_seen", "last_seen", "status", "closed_at", "dedup_key", "date_checked"]
+          "posted_at", "first_seen", "last_seen", "status", "closed_at", "dedup_key", "details_checked", "summary", "skills"]
 KEEP_CLOSED_DAYS = 60
 _SEP = " | "
 
@@ -40,7 +40,9 @@ class JobStore:
         if os.path.exists(path):
             with open(path, newline="", encoding="utf-8") as f:
                 for row in csv.DictReader(f):
-                    row.setdefault("date_checked", "")
+                    for extra in ("details_checked", "summary", "skills"):
+                        row.setdefault(extra, "")
+                    row.pop("date_checked", None)   # replaced by details_checked
                     self.rows[row["dedup_key"]] = row
 
     def row_for_url(self, url: str) -> dict | None:
@@ -61,7 +63,7 @@ class JobStore:
         return idx
 
     def update(self, groups: list[list[Job]], failed_companies: set[str], now: str | None = None,
-               date_checked: set[str] = frozenset()) -> dict:
+               details_checked: set[str] = frozenset()) -> dict:
         """Apply this run's deduplicated jobs. Returns counts of new / still open / closed."""
         now = now or now_utc()
         url_idx = self._index_urls()
@@ -101,7 +103,11 @@ class JobStore:
                 # The earliest date any source ever gave: some (Comeet) only say when the
                 # job was last edited, so a later run must never move the date forward.
                 "posted_at": min([j.posted_at for j in group if j.posted_at] + ([old["posted_at"]] if old and old["posted_at"] else []), default=""),
-                "date_checked": (old.get("date_checked", "") if old else "") or (now[:10] if any(j.url in date_checked for j in group) else ""),
+                "details_checked": (old.get("details_checked", "") if old else "")
+                                   or (now[:10] if any(j.url in details_checked for j in group) else ""),
+                # From the best copy that has them; kept from earlier runs when this run has none.
+                "summary": next((j.summary for j in group if j.summary), old.get("summary", "") if old else ""),
+                "skills": next((", ".join(j.skills) for j in group if j.skills), old.get("skills", "") if old else ""),
                 "first_seen": old["first_seen"] if old and old["first_seen"] else now,
                 # Day only, so hourly runs don't rewrite every row of the file.
                 "last_seen": now[:10],
@@ -152,5 +158,6 @@ class JobStore:
                 key=r["id"], title=r["title"], company=r["company"], location=r["location"], city=r["city"],
                 url=r["url"], sources=r["sources"].split(_SEP), other_urls=[u for u in r["other_urls"].split(_SEP) if u],
                 department=r["department"], posted_at=r["posted_at"], first_seen=r["first_seen"],
-                last_seen=r["last_seen"], status=r["status"], closed_at=r["closed_at"]))
+                last_seen=r["last_seen"], status=r["status"], closed_at=r["closed_at"],
+                summary=r.get("summary", ""), skills=[s for s in r.get("skills", "").split(", ") if s]))
         return out

@@ -34,5 +34,7 @@ class Personio(Source):
                 source_id=pid,
                 posted_at=iso_date(p.findtext("createdAt", "")),
                 department=p.findtext("department", ""),
+                description="\n".join(f"<h3>{d.findtext('name', '')}</h3>{d.findtext('value', '')}"
+                                      for d in p.iter("jobDescription")),
             ))
         return jobs

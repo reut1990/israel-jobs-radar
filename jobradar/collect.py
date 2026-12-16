@@ -19,7 +19,8 @@ from collections import Counter, defaultdict
 
 from .changes import append_changes
 from .companies import load_boards
-from .enrich import add_posted_dates
+from .describe import describe
+from .enrich import add_details
 from .dedup import group_duplicates, norm_company
 from .http import FetchError, Http
 from .locations import israeli_city
@@ -132,6 +133,8 @@ def report_markdown(r: dict) -> str:
         f"{r.get('techmap_dropped_as_closed', 0):,}",
         f"- Open jobs with a publish date from their source: {r.get('open_jobs_with_publish_date', 0):,} "
         f"({r.get('dates_read_from_job_pages', 0):,} read from job pages this run)",
+        f"- Open jobs with a summary: {r.get('open_jobs_with_summary', 0):,}; with skills: "
+        f"{r.get('open_jobs_with_skills', 0):,}",
         f"- Companies with open Israeli jobs: **{r['companies_with_jobs']:,}**",
         f"- This run: {r['store']['new']:,} new, {r['store'].get('reopened', 0):,} reopened, "
         f"{r['store']['closed_now']:,} closed; {r['store']['open']:,} open in total",
@@ -186,19 +189,25 @@ def main(argv: list[str] | None = None) -> int:
     jobs += techmap_jobs
 
     store = JobStore(args.out)
-    date_checked = asyncio.run(add_posted_dates(jobs, store))
+    details_checked = asyncio.run(add_details(jobs, store))
+    for j in jobs:
+        if j.description:
+            j.summary, j.skills = describe(j.description)
+            j.description = ""   # not stored; frees memory
     groups = group_duplicates(jobs)
     run_at = now_utc()
-    counts = store.update(groups, failed_companies, now=run_at, date_checked=date_checked)
+    counts = store.update(groups, failed_companies, now=run_at, details_checked=details_checked)
     store.save()
     append_changes(args.changes, run_at, store.changes)
 
     report = build_report(results, techmap_jobs, groups, counts, time.time() - t0)
     report["techmap_dropped_as_closed"] = techmap_stale
-    report["dates_read_from_job_pages"] = sum(1 for j in jobs if j.url in date_checked and j.posted_at)
-    report["job_pages_checked_for_date"] = len(date_checked)
+    report["dates_read_from_job_pages"] = sum(1 for j in jobs if j.url in details_checked and j.posted_at)
+    report["job_pages_read"] = len(details_checked)
     open_rows = [r for r in store.rows.values() if r["status"] == "open"]
     report["open_jobs_with_publish_date"] = sum(1 for r in open_rows if r["posted_at"])
+    report["open_jobs_with_summary"] = sum(1 for r in open_rows if r["summary"])
+    report["open_jobs_with_skills"] = sum(1 for r in open_rows if r["skills"])
     with open(args.report, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
     md = report_markdown(report)

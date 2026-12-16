@@ -124,6 +124,7 @@ def jobs_from_jsonld(html: str, page_url: str, board: Board) -> list[Job]:
                 url=urljoin(page_url, str(p.get("url") or page_url)),
                 source="careers-page",
                 posted_at=iso_date(p.get("datePosted")),
+                description=str(p.get("description") or ""),
             ))
     return jobs
 
@@ -164,18 +165,35 @@ TIME_RE = re.compile(r"<time[^>]+datetime=[\"'](\d{4}-\d{2}-\d{2})", re.I)
 META_DATE_RE = re.compile(r"(?:datePosted|date_posted|article:published_time)[\"']?\s*(?:content=|:)\s*[\"'](\d{4}-\d{2}-\d{2})", re.I)
 
 
+MAIN_RE = re.compile(r"<(main|article)\b[^>]*>(.*?)</\1>", re.S | re.I)
+CHROME_RE = re.compile(r"<(header|footer|nav|aside|form)\b.*?</\1>", re.S | re.I)
+
+
 def date_from_job_page(html: str) -> str:
     """Publish date on a job's own page: schema.org datePosted, else a <time> tag."""
+    return details_from_job_page(html)[0]
+
+
+def details_from_job_page(html: str) -> tuple[str, str]:
+    """(publish date, description) from a job's own page: schema.org JobPosting data
+    when the page has it, else a <time> tag and the page's main text."""
+    date, description = "", ""
     for block in JSONLD_RE.findall(html):
         try:
             data = json.loads(htmllib.unescape(block.strip()))
         except ValueError:
             continue
         for p in _walk_jsonld(data):
-            if p.get("datePosted"):
-                return iso_date(p["datePosted"])
-    m = META_DATE_RE.search(html) or TIME_RE.search(html)
-    return m.group(1) if m else ""
+            date = date or iso_date(p.get("datePosted"))
+            description = description or str(p.get("description") or "")
+    if not date:
+        m = META_DATE_RE.search(html) or TIME_RE.search(html)
+        date = m.group(1) if m else ""
+    if not description:
+        body = SCRIPT_RE.sub(" ", html)
+        main = MAIN_RE.search(body)
+        description = CHROME_RE.sub(" ", main.group(2) if main else body)[:200_000]
+    return date, description
 
 
 @register
@@ -197,6 +215,6 @@ class CareersPage(Source):
                 return jobs_from_jsonld(html2, final2, board) or jobs_from_links(html2, final2, board)
         return []
 
-    async def posted_at(self, job: Job, http: Http) -> str:
+    async def details(self, job: Job, http: Http) -> tuple[str, str]:
         html, _ = await http.get_text(job.url)
-        return date_from_job_page(html)
+        return details_from_job_page(html)

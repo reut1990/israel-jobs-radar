@@ -34,6 +34,9 @@ class Job:
     posted_at: str = ""  # ISO date the source says it was published, if it says
     department: str = ""
     city: str = ""       # canonical Israeli city (filled in by locations.israeli_city)
+    description: str = ""   # full text or HTML as the source gives it (not stored)
+    summary: str = ""       # one sentence, from describe.py
+    skills: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -54,3 +57,5 @@ class StoredJob:
     last_seen: str = ""
     status: str = "open"   # "open" or "closed"
     closed_at: str = ""
+    summary: str = ""
+    skills: list[str] = field(default_factory=list)
