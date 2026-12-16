@@ -2,52 +2,52 @@
  "CC-MAIN-2026-43": {
   "apply.workable.com": {
    "next": 0,
-   "pages": null
+   "pages": 6
   },
   "boards.greenhouse.io": {
-   "next": 0,
-   "pages": null
+   "next": 2,
+   "pages": 6
   },
   "breezy.hr": {
-   "next": 0,
-   "pages": null
+   "next": 1,
+   "pages": 1
   },
   "careers.smartrecruiters.com": {
    "next": 0,
    "pages": null
   },
   "job-boards.greenhouse.io": {
-   "next": 0,
-   "pages": null
+   "next": 1,
+   "pages": 21
   },
   "jobs.ashbyhq.com": {
    "next": 0,
    "pages": 2
   },
   "jobs.lever.co": {
-   "next": 0,
-   "pages": null
+   "next": 1,
+   "pages": 1
   },
   "jobs.smartrecruiters.com": {
    "next": 0,
-   "pages": null
+   "pages": 2
   },
   "myworkdayjobs.com": {
-   "next": 0,
-   "pages": null
+   "next": 1,
+   "pages": 27
   },
   "www.comeet.com/jobs/": {
-   "next": 0,
-   "pages": null
+   "next": 2,
+   "pages": 2
   }
  },
  "CC-MAIN-2026-47": {
   "apply.workable.com": {
-   "next": 2,
+   "next": 3,
    "pages": 8
   },
   "boards.greenhouse.io": {
-   "next": 1,
+   "next": 2,
    "pages": 6
   },
   "breezy.hr": {
@@ -59,23 +59,23 @@
    "pages": 1
   },
   "job-boards.greenhouse.io": {
-   "next": 0,
+   "next": 1,
    "pages": 22
   },
   "jobs.ashbyhq.com": {
-   "next": 2,
+   "next": 3,
    "pages": 3
   },
   "jobs.lever.co": {
-   "next": 0,
-   "pages": null
+   "next": 1,
+   "pages": 1
   },
   "jobs.smartrecruiters.com": {
    "next": 3,
    "pages": 3
   },
   "myworkdayjobs.com": {
-   "next": 0,
+   "next": 3,
    "pages": 28
   },
   "www.comeet.com/jobs/": {
