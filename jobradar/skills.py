@@ -54,7 +54,7 @@ SKILLS: dict[str, list[str]] = {
     "Incident Response": [],
     # Embedded, hardware, chips
     "Embedded": ["embedded systems", "embedded software", "firmware"], "RTOS": [], "Linux Kernel": ["kernel"],
-    "FPGA": [], "ASIC": [], "RTL": [], "Verification": ["uvm", "design verification"], "Analog Design": ["analog"],
+    "FPGA": [], "ASIC": [], "RTL": [], "Design Verification": ["uvm"], "Analog Design": ["analog"],
     "PCB": ["pcb design"], "RF": [], "DSP": ["signal processing"], "Physical Design": [], "Altium": [],
     "SolidWorks": [], "AutoCAD": [], "CAD": [], "Mechanical Engineering": ["mechanical design"], "Robotics": ["ros"],
     "Optics": ["electro-optics", "electro optics"], "Semiconductors": ["semiconductor"], "Electronics": [],
@@ -85,7 +85,7 @@ SKILLS: dict[str, list[str]] = {
     "Audit": ["auditing"], "Compliance": ["regulatory"], "Risk Management": [], "AML": ["kyc"], "Legal": ["law degree",
     "attorney", "עו\"ד", "עורך דין"], "Contracts": ["contract negotiation"], "Recruiting": ["talent acquisition",
     "sourcing", "גיוס"], "HR": ["human resources", "hrbp", "משאבי אנוש"], "Procurement": ["purchasing", "רכש"],
-    "Supply Chain": ["supply chain management", "שרשרת אספקה"], "Customer Support": ["customer service",
+    "Supply Chain Management": ["שרשרת אספקה"], "Customer Support": ["customer service",
     "שירות לקוחות"], "Technical Support": ["tier 2", "tier 3", "תמיכה טכנית"],
     # Life sciences, medical
     "Clinical Trials": ["clinical research", "gcp guidelines"], "Regulatory Affairs": ["fda", "ce mark"],

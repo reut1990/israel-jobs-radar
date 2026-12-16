@@ -75,6 +75,9 @@ How the code is split (`jobradar/`):
 | `sources/` | One module per job system: `greenhouse`, `comeet`, `lever`, `ashby`, `workday`, `smartrecruiters`, `workable`, `breezy`, `recruitee`, `bamboohr`, `personio`, `pinpoint`, `rippling`, `hibob`, `gem`, `eightfold`, plus `careers_page` (companies with jobs only on their own site, and job systems without an API) and `techmap` (jobs listed in the Israeli Tech Map) |
 | `locations.py` | Decides whether a location is in Israel and maps city spellings (English and Hebrew) to one name |
 | `dedup.py` | Merges the same job seen on several sources (see below) |
+| `enrich.py` | Reads a job's own page once, for its date and description, when the list API has neither |
+| `describe.py` | Turns a description into one summary sentence |
+| `skills.py` | The skills list and the keyword matching |
 | `storage.py` | Keeps `first_seen` across runs and marks jobs closed when they disappear |
 | `changes.py` | Appends each run's new / closed / reopened jobs to the monthly change log |
 | `collect.py` | Runs it all and writes the report |
@@ -123,6 +126,16 @@ collector first found it; otherwise the first-seen time. The stored date never m
 forward: Comeet only reports when a job was last edited, so a later edit must not make
 an old job look new. Jobs that were already open
 on the first run and have no published date show "Seen since <date>".
+
+Under each job the board shows a one-sentence summary and up to 8 skills. Both are
+made for free from the job's description, with no AI: the summary is the first good
+sentence under a heading such as "About the role" or "Responsibilities" (or the first
+"We're looking for..." sentence), skipping company blurbs and benefits; the skills are
+the names from `jobradar/skills.py` (English and Hebrew) found in the text, with the
+ones listed under "Requirements" first. The description itself is not stored. Jobs whose
+source gives no description (Tech Map/LinkedIn, HiBob, Rippling, Pinpoint, Eightfold)
+show neither. Up to 800 job pages are read per run, so Workday and careers-page jobs
+fill in over the first few runs.
 
 Preview locally: `python -m jobradar.export && python -m http.server -d site`.
 JS tests: `node --test tests/js/*.test.mjs`.
