@@ -17,7 +17,7 @@ import os
 from .storage import JobStore, now_utc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = ["id", "title", "company", "city", "url", "date", "since"]
+FIELDS = ["id", "title", "company", "city", "url", "date", "since", "summary", "skills"]
 
 
 def job_date(first_seen: str, posted_at: str) -> str:
@@ -34,7 +34,7 @@ def build(store: JobStore, updated: str) -> dict:
     for j in jobs:
         date = job_date(j.first_seen, j.posted_at)
         since = j.first_seen == first_run and date == j.first_seen
-        rows.append([j.key, j.title, j.company, j.city, j.url, date, 1 if since else 0])
+        rows.append([j.key, j.title, j.company, j.city, j.url, date, 1 if since else 0, j.summary, j.skills])
     rows.sort(key=lambda r: (r[5], r[2].lower()), reverse=True)
     # Columns are listed once, so each job is a short array rather than an object.
     return {"updated": updated, "fields": FIELDS, "jobs": rows}

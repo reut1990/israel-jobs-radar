@@ -104,11 +104,12 @@ class Workday(Source):
 
         return list(await asyncio.gather(*(one(p) for p in postings)))
 
-    async def posted_at(self, job: Job, http: Http) -> str:
-        """The job's own page has its start (publish) date, e.g. "startDate": "2026-11-20"."""
+    async def details(self, job: Job, http: Http) -> tuple[str, str]:
+        """The job's own page has its start (publish) date and its description."""
         m = re.match(r"https://([^.]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)(/job/.+)", job.url)
         if not m:
-            return ""
+            return "", ""
         tenant, wd, site, path = m.groups()
         data = await http.get_json(f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}{path}")
-        return iso_date((data.get("jobPostingInfo") or {}).get("startDate"))
+        info = data.get("jobPostingInfo") or {}
+        return iso_date(info.get("startDate")), info.get("jobDescription") or ""

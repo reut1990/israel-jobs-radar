@@ -30,7 +30,7 @@ class BambooHR(Source):
             department=j.get("departmentLabel") or "",
         )
 
-    async def posted_at(self, job: Job, http: Http) -> str:
+    async def details(self, job: Job, http: Http) -> tuple[str, str]:
         data = await http.get_json(job.url.rstrip("/") + "/detail")
         opening = ((data or {}).get("result") or {}).get("jobOpening") or {}
-        return iso_date(opening.get("datePosted"))
+        return iso_date(opening.get("datePosted")), opening.get("description") or ""

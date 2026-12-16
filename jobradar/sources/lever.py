@@ -33,4 +33,7 @@ class Lever(Source):
             source_id=j.get("id", ""),
             posted_at=iso_date(j.get("createdAt")),
             department=c.get("team") or c.get("department") or "",
+            description="\n".join([j.get("descriptionPlain") or ""]
+                                  + [f"{lst.get('text', '')}\n{lst.get('content', '')}" for lst in j.get("lists") or []]
+                                  + [j.get("additionalPlain") or ""]),
         )

@@ -7,6 +7,9 @@ name: Collect jobs
 on:
   schedule:
     - cron: "7,27,47 * * * *"
+  push:
+    branches: ["claude/project-thread-y6n35n"]
+    paths: ["jobradar/**", ".github/workflows/collect-jobs.yml"]
   workflow_dispatch:
     inputs:
       only:
@@ -50,6 +53,22 @@ jobs:
       - name: Collect jobs
         if: steps.fresh.outputs.skip != 'true'
         run: python -m jobradar.collect --techmap /tmp/techmap --only "${{ github.event.inputs.only || '' }}"
+      - name: Sample (temporary)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          python3 - <<'P'
+          import csv, random, collections
+          rows = [r for r in csv.DictReader(open("data/jobs.csv")) if r["status"] == "open"]
+          random.seed(7)
+          by = collections.defaultdict(list)
+          for r in rows:
+              by[r["sources"].split(" | ")[0]].append(r)
+          for src, rs in sorted(by.items()):
+              n = len(rs); s = sum(1 for r in rs if r["summary"]); k = sum(1 for r in rs if r["skills"])
+              print(f"## {src}: {n} jobs, summary {s}, skills {k}")
+              for r in random.sample(rs, min(6, n)):
+                  print(f"  * {r['title']} | {r['company']}\n    S: {r['summary']}\n    K: {r['skills']}")
+          P
       - name: Commit results
         if: steps.fresh.outputs.skip != 'true' && github.ref == 'refs/heads/main'
         run: |

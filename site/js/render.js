@@ -19,6 +19,15 @@ export function jobCard(job, now = Date.now()) {
   const meta = el("p", "meta");
   meta.append(el("span", "company", job.company), el("span", "city", job.city));
 
+  const about = el("div", "about");
+  if (job.summary) about.append(el("p", "summary", job.summary));
+  if (job.skills && job.skills.length) {
+    const list = el("ul", "skills");
+    list.setAttribute("aria-label", "Skills");
+    job.skills.forEach((s) => list.append(el("li", "", s)));
+    about.append(list);
+  }
+
   const side = el("div", "side");
   const posted = el("span", "posted-at", postedLabel(job, now));
   const apply = el("a", "apply", "Apply");
@@ -29,6 +38,7 @@ export function jobCard(job, now = Date.now()) {
   side.append(posted, apply);
 
   li.append(title, meta, side);
+  if (about.childElementCount) li.append(about);
   return li;
 }
 

@@ -27,4 +27,5 @@ class Recruitee(Source):
             source_id=str(j.get("id", "")),
             posted_at=iso_date(j.get("published_at")),
             department=j.get("department") or "",
+            description="\n".join(j.get(k) or "" for k in ("description", "requirements")),
         )
