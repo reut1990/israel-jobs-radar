@@ -19,7 +19,7 @@ SKILLS: dict[str, list[str]] = {
     "Verilog": ["systemverilog", "system verilog"], "VHDL": [], "Assembly": ["assembler"], "Solidity": [],
     # Frontend
     "React": ["react.js", "reactjs"], "React Native": [], "Angular": ["angularjs"], "Vue": ["vue.js", "vuejs"],
-    "Next.js": ["nextjs"], "Svelte": [], "Redux": [], "HTML": ["html5"], "CSS": ["css3", "sass", "scss", "less"],
+    "Next.js": ["nextjs"], "Svelte": [], "Redux": [], "HTML": ["html5"], "CSS": ["css3", "sass", "scss"],
     "Tailwind": ["tailwindcss"], "Webpack": [], "Flutter": [], "jQuery": [], "GraphQL": [],
     # Backend / frameworks
     "Node.js": ["nodejs", "node js"], "Express": ["express.js"], "NestJS": ["nest.js"], "Django": [], "Flask": [],
@@ -34,7 +34,7 @@ SKILLS: dict[str, list[str]] = {
     "Airflow": ["apache airflow"], "dbt": [], "Snowflake": [], "BigQuery": [], "Redshift": [], "Databricks": [],
     "ETL": ["elt"], "Data Warehouse": ["data warehousing", "dwh"], "Tableau": [], "Power BI": ["powerbi"],
     "Looker": [], "Statistics": ["statistical analysis", "statistical modeling"], "A/B Testing": ["ab testing",
-    "a/b tests", "experimentation"], "RAG": ["retrieval augmented generation"], "MLOps": [], "LangChain": [],
+    "a/b tests"], "RAG": ["retrieval augmented generation"], "MLOps": [], "LangChain": [],
     "Hugging Face": ["huggingface"], "OpenCV": [], "CUDA": [], "Data Analysis": ["data analytics"],
     # Databases
     "PostgreSQL": ["postgres"], "MySQL": [], "MongoDB": ["mongo"], "Redis": [], "Elasticsearch": ["elastic search",
@@ -45,7 +45,7 @@ SKILLS: dict[str, list[str]] = {
     "Kubernetes": ["k8s"], "Docker": ["containers"], "Terraform": [], "Ansible": [], "Helm": [], "Jenkins": [],
     "GitHub Actions": [], "GitLab CI": ["gitlab"], "CI/CD": ["ci / cd", "continuous integration"], "Linux": ["unix"],
     "Prometheus": [], "Grafana": [], "Datadog": [], "Serverless": ["lambda", "aws lambda"], "Networking": ["tcp/ip",
-    "network protocols"], "Git": [], "Argo CD": ["argocd"], "Observability": ["monitoring"],
+    "network protocols"], "Git": [], "Argo CD": ["argocd"], "Observability": [],
     # Security
     "Cybersecurity": ["cyber security", "information security", "infosec", "אבטחת מידע", "סייבר"],
     "Penetration Testing": ["pen testing", "pentesting", "penetration test"], "SIEM": [], "SOC": [],
@@ -64,11 +64,11 @@ SKILLS: dict[str, list[str]] = {
     "Cypress": [], "Playwright": [], "Appium": [], "Manual Testing": ["manual qa"], "Performance Testing": ["jmeter",
     "load testing"], "Unit Testing": ["tdd", "jest", "pytest", "junit"],
     # Product, design, project
-    "Product Management": ["product manager", "product strategy", "roadmap"], "Agile": ["scrum", "kanban"],
+    "Product Management": ["product strategy", "product lifecycle"], "Agile": ["scrum", "kanban"],
     "Jira": [], "Figma": [], "Sketch": [], "Adobe Creative Suite": ["photoshop", "illustrator", "after effects",
     "indesign", "adobe creative cloud"], "UX Research": ["user research", "usability testing"],
     "UI/UX Design": ["ux design", "ui design", "ux/ui", "ui/ux", "product design"], "Prototyping": [],
-    "Project Management": ["pmp", "project manager", "ניהול פרויקטים"], "Technical Writing": [],
+    "Project Management": ["pmp", "ניהול פרויקטים"], "Technical Writing": [],
     # Business, sales, marketing
     "Salesforce": ["sfdc"], "HubSpot": [], "CRM": [], "B2B Sales": ["b2b"], "Account Management": [],
     "Business Development": ["bizdev"], "Lead Generation": ["prospecting"], "Negotiation": [],
@@ -81,14 +81,14 @@ SKILLS: dict[str, list[str]] = {
     # Finance, legal, HR, operations
     "Excel": [], "Financial Modeling": ["financial models"], "Accounting": ["bookkeeping", "הנהלת חשבונות",
     "חשבונאות"], "CPA": ["רו\"ח", "רואה חשבון"], "FP&A": ["financial planning"], "IFRS": [], "US GAAP": ["gaap"],
-    "SAP": [], "Priority ERP": ["priority"], "NetSuite": [], "ERP": [], "Payroll": ["שכר"], "Tax": ["taxation"],
+    "SAP": [], "Priority ERP": ["priority"], "NetSuite": [], "ERP": [], "Payroll": [], "Tax": ["taxation"],
     "Audit": ["auditing"], "Compliance": ["regulatory"], "Risk Management": [], "AML": ["kyc"], "Legal": ["law degree",
     "attorney", "עו\"ד", "עורך דין"], "Contracts": ["contract negotiation"], "Recruiting": ["talent acquisition",
     "sourcing", "גיוס"], "HR": ["human resources", "hrbp", "משאבי אנוש"], "Procurement": ["purchasing", "רכש"],
-    "Supply Chain": ["logistics", "שרשרת אספקה", "לוגיסטיקה"], "Customer Support": ["customer service",
+    "Supply Chain": ["supply chain management", "שרשרת אספקה"], "Customer Support": ["customer service",
     "שירות לקוחות"], "Technical Support": ["tier 2", "tier 3", "תמיכה טכנית"],
     # Life sciences, medical
-    "Clinical Trials": ["clinical research", "gcp guidelines"], "Regulatory Affairs": ["fda", "ce mark", "mdr"],
+    "Clinical Trials": ["clinical research", "gcp guidelines"], "Regulatory Affairs": ["fda", "ce mark"],
     "Quality Assurance (Regulated)": ["iso 13485", "gmp", "qms", "capa"], "Biology": ["molecular biology",
     "cell biology", "ביולוגיה"], "Chemistry": ["analytical chemistry", "כימיה"], "Bioinformatics": [],
     "Medical Devices": ["medical device"], "Lab Work": ["laboratory", "hplc", "pcr", "מעבדה"],
@@ -104,8 +104,8 @@ CASE_SENSITIVE = {"Go", "R", "C", "Excel", "Express", "Swift", "Rust", "Ruby", "
                   "English", "Hebrew", "Arabic", "Russian", "French", "German", "Spanish", "Docker", "Compliance"}
 # Spellings matched case-sensitively whatever their skill (short or common words).
 EXACT_SPELLINGS = {"js", "ts", "cv", "ml", "gtm", "rails", "kernel", "analog", "lambda", "priority", "sourcing",
-                   "logistics", "containers", "monitoring", "regulatory", "b2b", "roadmap", "ros", "laboratory",
-                   "unix", "gitlab", "less"}
+                   "logistics", "containers", "regulatory", "b2b", "ros", "laboratory",
+                   "unix", "gitlab"}
 EXTRA_EXACT = {"R": ["R"], "C": ["C"]}   # languages written as one capital letter
 
 # Some skills only make sense as "the job needs it", not as words in a company blurb.

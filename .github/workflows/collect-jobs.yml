@@ -69,6 +69,12 @@ jobs:
               for r in random.sample(rs, min(6, n)):
                   print(f"  * {r['title']} | {r['company']}\n    S: {r['summary']}\n    K: {r['skills']}")
           P
+      - name: Upload (temporary)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobs-preview
+          path: data/jobs.csv
       - name: Commit results
         if: steps.fresh.outputs.skip != 'true' && github.ref == 'refs/heads/main'
         run: |

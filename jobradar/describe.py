@@ -74,7 +74,8 @@ def _clean(sentence: str) -> str:
 
 def _good(sentence: str) -> bool:
     words = len(sentence.split())
-    return 6 <= words <= 90 and not _NOT_SUMMARY.search(sentence) and not sentence.endswith(":")
+    return (6 <= words <= 90 and not _NOT_SUMMARY.search(sentence)
+            and not sentence.rstrip().endswith((":", "?")))
 
 
 def summarize(description: str) -> str:
