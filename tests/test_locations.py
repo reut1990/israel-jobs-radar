@@ -15,5 +15,14 @@ def test_country_only():
 
 
 def test_not_israel():
-    for text in ["New York, NY", "Chicago, IL", "Remote", "London, United Kingdom", "Arad, Romania", ""]:
+    for text in ["New York, NY", "Chicago, IL", "Remote", "London, United Kingdom", "Arad, Romania", "",
+                 "Nazareth, PA", "Nazareth, Pennsylvania, United States", "Jerusalem, OH", "Bethlehem, PA"]:
         assert not is_israel(text), text
+
+
+def test_multi_location_job_still_counts_israel():
+    assert israeli_city("Nazareth, PA; Haifa") == "Haifa"
+    assert israeli_city("New York, NY / Tel Aviv") == "Tel Aviv"
+    assert israeli_city("Jerusalem, Israel") == "Jerusalem"
+    assert israeli_city("Tel Aviv, IL") == "Tel Aviv"
+    assert israeli_city("Nazareth Illit") == "Nazareth"
