@@ -13,6 +13,7 @@ date-posted filter.
 | `data/companies.xlsx` / `data/companies.csv` | The list: one row per company, with its job system and where to read its jobs |
 | `data/companies_seed.csv` | Company names before job-system detection |
 | `data/supplement.csv` | Companies added by hand (e.g. Israeli R&D centres of multinationals, banks, telecoms) |
+| `data/discovered.csv` | Companies found automatically (job boards with Israeli jobs, Wikidata) |
 
 Columns in `companies.csv`:
 
@@ -31,12 +32,23 @@ Columns in `companies.csv`:
 
 ### How it's built
 
-1. `scripts/build_seed.py` takes the ~8,000 active companies in the
-   [Israeli Tech Map](https://github.com/mluggy/techmap) and adds `data/supplement.csv`.
-2. `scripts/detect_ats.py` opens each company's website and careers page, looks for
+1. `scripts/discover_companies.py` finds companies the tech map doesn't have, for free:
+   - **Job boards on the web**: the [Common Crawl](https://commoncrawl.org) URL index lists
+     the Greenhouse, Lever, Ashby, Comeet, Workable, Breezy, SmartRecruiters and Workday
+     boards it has crawled. Every board we don't have yet is read, and kept if it has a job in Israel.
+   - **Wikidata**: companies registered or headquartered in Israel in a tech industry, with a website.
+
+   New companies are appended to `data/discovered.csv`, which is never trimmed.
+2. `scripts/build_seed.py` merges the ~8,000 active companies in the
+   [Israeli Tech Map](https://github.com/mluggy/techmap), `data/supplement.csv` and
+   `data/discovered.csv`, and keeps every company from the previous list, so **the list only grows**.
+   The `source` column says where each company came from (`techmap`, `supplement`,
+   `wikidata`, `commoncrawl:<job system>`, or several joined with `;`).
+3. `scripts/detect_ats.py` opens each company's website and careers page, looks for
    links to known job systems, then tries the public job-board APIs with slugs
    guessed from the name, and counts open and Israeli jobs.
-3. The GitHub Actions workflow `Build company list` runs both and commits the results.
+4. The GitHub Actions workflow `Build company list` runs all three every Sunday
+   (and by hand) and commits the results.
 
 ## The job collector
 
