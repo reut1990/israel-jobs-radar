@@ -1,6 +1,6 @@
 """Jobs listed in the Israeli Tech Map (github.com/mluggy/techmap, jobs/*.csv).
 
-The Tech Map republishes Comeet jobs of Israeli companies with the city in
+The Tech Map republishes Comeet and LinkedIn jobs of Israeli companies with the city in
 Hebrew. Most of them are also read straight from Comeet, so this source mainly
 fills gaps (boards the company list did not find) and is a good check that
 deduplication works: the same position must not be stored twice.
@@ -35,6 +35,9 @@ def read_techmap_jobs(techmap_dir: str) -> list[Job]:
                     url=_clean_url(url),
                     source="techmap",
                     department=os.path.splitext(os.path.basename(path))[0],
+                    # The Tech Map's own date for the job (it has watched these boards for
+                    # years, so this is close to when the job was published).
+                    posted_at=(row.get("updated") or "")[:10],
                 ))
     return jobs
 

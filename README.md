@@ -42,9 +42,9 @@ Columns in `companies.csv`:
 
 `python -m jobradar.collect --techmap <path to a techmap clone>` reads every board in
 `data/companies.csv`, keeps the jobs located in Israel, removes duplicates and updates
-`data/jobs.csv`. The GitHub Actions workflow `Collect jobs` runs it every hour (at
-minute 17; GitHub sometimes starts scheduled runs a few minutes late) and commits the
-results. It can also be run by hand from the Actions tab. A run takes about a minute,
+`data/jobs.csv`. The GitHub Actions workflow `Collect jobs` runs it every hour and
+commits the results. GitHub often skips scheduled runs, so the schedule fires every 20
+minutes and a run skips itself when the last collection is under 45 minutes old. It can also be run by hand from the Actions tab. A run takes about a minute,
 well inside the free Actions minutes of a public repository.
 
 | File | What it is |
@@ -104,8 +104,12 @@ search can be shared.
 | `site/js/render.js` | Job cards |
 | `site/js/main.js` | Wires it together |
 
-A job's date is when its job system says it was published, if that is earlier than when
-the collector first found it; otherwise the first-seen time. Jobs that were already open
+A job's date is the earliest publish date any of its sources gives (job-system APIs,
+the Tech Map's date for the job, or the job's own page for Workday, BambooHR and careers
+pages, read once per job by `jobradar/enrich.py`), if that is earlier than when the
+collector first found it; otherwise the first-seen time. The stored date never moves
+forward: Comeet only reports when a job was last edited, so a later edit must not make
+an old job look new. Jobs that were already open
 on the first run and have no published date show "Seen since <date>".
 
 Preview locally: `python -m jobradar.export && python -m http.server -d site`.

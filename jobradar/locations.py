@@ -41,6 +41,7 @@ CITY_ALIASES: dict[str, list[str]] = {
     "Be'er Sheva": ["beer sheva", "be'er sheva", "beersheba", "be'er-sheva", "באר שבע"],
     "Ashdod": ["ashdod", "אשדוד"],
     "Ashkelon": ["ashkelon", "אשקלון"],
+    "Kiryat Malachi": ["kiryat malachi", "kiryat malakhi", "קרית מלאכי", "קריית מלאכי"],
     "Kiryat Gat": ["kiryat gat", "qiryat gat", "קרית גת", "קריית גת"],
     "Migdal HaEmek": ["migdal haemek", "migdal ha'emek", "migdal ha-emek", "מגדל העמק"],
     "Caesarea": ["caesarea", "קיסריה"],
@@ -84,7 +85,24 @@ ISRAEL_RE = re.compile(r"\bisrael\b|ישראל", re.I)
 # Things that look like an Israeli city but are not (Arad, Ariel and Lod are also
 # words or names elsewhere), checked only when the text has no "Israel" in it.
 _AMBIGUOUS = {"Arad", "Ariel", "Lod", "Nesher", "Kadima-Tzoran", "Glilot", "Afula"}
-_FOREIGN_RE = re.compile(r"\b(romania|usa|united states|india|brazil|argentina|spain|uk|germany)\b", re.I)
+# What follows a city name and puts it outside Israel: a US state / Canadian province
+# code ("Nazareth, PA", "Jerusalem, OH") or a foreign state or country name
+# ("Nazareth, Pennsylvania, United States"). "IL" is left out: it is also Israel's code.
+_STATE_CODE_RE = re.compile(
+    r"(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKNR]|PA|RI|S[CD]|T[NX]|UT|"
+    r"V[AT]|W[AIVY]|ON|QC|BC|US|USA)")
+_FOREIGN_NAME_RE = re.compile(
+    r"(united states|usa|u\.s\.a?\.?|america|canada|pennsylvania|ohio|arkansas|texas|maryland|virginia|"
+    r"new jersey|new york|california|romania|india|brazil|argentina|spain|united kingdom|uk|germany|france|"
+    r"poland|ukraine|mexico)\b",
+    re.I,
+)
+
+
+def _abroad(after: str) -> bool:
+    """True when the text right after a city name puts it outside Israel."""
+    nxt = re.split(r"[,;|/\n]", after.lstrip(" ,-–("))[0].strip(" )")
+    return bool(nxt) and (bool(_STATE_CODE_RE.fullmatch(nxt)) or bool(_FOREIGN_NAME_RE.match(nxt)))
 
 
 def israeli_city(text: str) -> str:
@@ -94,7 +112,9 @@ def israeli_city(text: str) -> str:
     has_country = bool(ISRAEL_RE.search(text))
     for m in _CITY_RE.finditer(text):
         city = _CITY_BY_ALIAS[m.group(0).lower()]
-        if city in _AMBIGUOUS and not has_country and (_FOREIGN_RE.search(text) or len(text) > 40):
+        if _abroad(text[m.end():]):
+            continue   # "Nazareth, PA", "Jerusalem, OH"
+        if city in _AMBIGUOUS and not has_country and len(text) > 40:
             continue
         return city
     return "Israel" if has_country else ""

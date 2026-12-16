@@ -42,3 +42,14 @@ def test_different_jobs_stay_apart():
 def test_country_only_is_not_merged_when_city_is_ambiguous():
     jobs = [job("QA Engineer", city="Haifa"), job("QA Engineer", city="Tel Aviv"), job("QA Engineer", city="Israel")]
     assert len(group_duplicates(jobs)) == 3
+
+
+def test_merged_job_takes_the_earliest_date(tmp_path):
+    from jobradar.storage import JobStore
+    a = job("Data Engineer", source="comeet", url="https://www.comeet.com/jobs/acme/AA.001/de/BB.123")
+    a.posted_at = "2026-12-08"
+    b = job("Data Engineer", source="techmap", url="https://www.comeet.com/jobs/acme/AA.001/de/BB.123")
+    b.posted_at = "2026-11-24"
+    s = JobStore(str(tmp_path / "jobs.csv"))
+    s.update(group_duplicates([a, b]), set(), now="2026-12-09T10:00Z")
+    assert list(s.rows.values())[0]["posted_at"] == "2026-11-24"
