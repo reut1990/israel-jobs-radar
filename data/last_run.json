@@ -1,14 +1,14 @@
 {
-  "run_at": "2026-12-19T17:57Z",
-  "seconds": 85,
-  "israeli_jobs_before_dedup": 8362,
-  "unique_jobs": 6361,
-  "duplicates_removed": 2001,
-  "jobs_found_on_several_sources": 1461,
-  "duplicates_within_one_source": 360,
+  "run_at": "2026-12-19T21:12Z",
+  "seconds": 104,
+  "israeli_jobs_before_dedup": 8315,
+  "unique_jobs": 6362,
+  "duplicates_removed": 1953,
+  "jobs_found_on_several_sources": 1419,
+  "duplicates_within_one_source": 356,
   "overlap_by_sources": {
     "comeet + techmap": 845,
-    "techmap + workday": 292,
+    "techmap + workday": 250,
     "greenhouse + techmap": 121,
     "lever + techmap": 90,
     "ashby + techmap": 82,
@@ -19,10 +19,10 @@
   },
   "companies_with_jobs": 858,
   "store": {
-    "new": 1,
-    "reopened": 58,
-    "open": 6361,
-    "closed_now": 10
+    "new": 0,
+    "reopened": 8,
+    "open": 6362,
+    "closed_now": 7
   },
   "per_source": {
     "ashby": {
@@ -35,43 +35,43 @@
     },
     "bamboohr": {
       "boards": 15,
-      "boards_failed": 3,
       "boards_ok": 12,
       "jobs_all_locations": 90,
       "jobs_israel": 12,
-      "boards_with_israeli_jobs": 4
+      "boards_with_israeli_jobs": 4,
+      "boards_failed": 3
     },
     "breezy": {
       "boards": 6,
+      "boards_failed": 2,
       "boards_ok": 4,
       "jobs_all_locations": 2,
       "jobs_israel": 1,
-      "boards_with_israeli_jobs": 1,
-      "boards_failed": 2
+      "boards_with_israeli_jobs": 1
     },
     "careers-page": {
       "boards": 1637,
-      "boards_failed": 291,
-      "boards_ok": 1346,
+      "boards_ok": 1345,
       "jobs_all_locations": 419,
       "jobs_israel": 397,
-      "boards_with_israeli_jobs": 123
+      "boards_with_israeli_jobs": 123,
+      "boards_failed": 292
     },
     "comeet": {
       "boards": 377,
       "boards_failed": 34,
       "boards_ok": 343,
-      "jobs_all_locations": 4920,
-      "jobs_israel": 2119,
+      "jobs_all_locations": 4918,
+      "jobs_israel": 2118,
       "boards_with_israeli_jobs": 294
     },
     "eightfold": {
       "boards": 5,
+      "boards_failed": 4,
       "boards_ok": 1,
       "jobs_all_locations": 2,
       "jobs_israel": 2,
-      "boards_with_israeli_jobs": 1,
-      "boards_failed": 4
+      "boards_with_israeli_jobs": 1
     },
     "gem": {
       "boards": 2,
@@ -99,8 +99,8 @@
     "lever": {
       "boards": 32,
       "boards_ok": 30,
-      "jobs_all_locations": 6744,
-      "jobs_israel": 267,
+      "jobs_all_locations": 6595,
+      "jobs_israel": 264,
       "boards_with_israeli_jobs": 20,
       "boards_failed": 2
     },
@@ -143,7 +143,7 @@
       "boards_with_israeli_jobs": 27
     },
     "techmap": {
-      "jobs_israel": 3056
+      "jobs_israel": 3014
     },
     "workable": {
       "boards": 17,
@@ -156,30 +156,30 @@
       "boards": 62,
       "boards_failed": 1,
       "boards_ok": 61,
-      "jobs_all_locations": 1627,
-      "jobs_israel": 1626,
+      "jobs_all_locations": 1626,
+      "jobs_israel": 1625,
       "boards_with_israeli_jobs": 30
     }
   },
   "top_errors": {
-    "careers-page: HTTP 404": 96,
-    "careers-page: HTTP 403": 74,
+    "careers-page: HTTP 404": 97,
+    "careers-page: HTTP 403": 73,
     "comeet: no Comeet token or positions on board page": 25,
     "careers-page: RemoteProtocolError: Server disconnected without sending a r": 23,
     "careers-page: ConnectError: [Errno -2] Name or service not known": 17,
     "careers-page: HTTP 405": 11,
     "careers-page: ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate v": 11,
+    "careers-page: timeout": 10,
     "comeet: no Comeet board": 8,
     "greenhouse: HTTP 404": 8,
     "careers-page: ConnectError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert ": 8,
     "careers-page: ConnectError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls a": 7,
     "careers-page: FetchError: HTTP 520": 7,
-    "careers-page: ConnectTimeout: ": 7,
     "careers-page: ConnectError: [Errno -5] No address associated with hostname": 6,
-    "careers-page: FetchError: HTTP 500": 4
+    "careers-page: FetchError: HTTP 502": 4
   },
-  "techmap_dropped_as_closed": 491,
-  "dates_read_from_job_pages": 0,
-  "job_pages_checked_for_date": 8,
-  "open_jobs_with_publish_date": 6079
+  "techmap_dropped_as_closed": 533,
+  "dates_read_from_job_pages": 18,
+  "job_pages_checked_for_date": 18,
+  "open_jobs_with_publish_date": 6099
 }
