@@ -1,6 +1,6 @@
 {
-  "run_at": "2026-12-25T00:54Z",
-  "seconds": 110,
+  "run_at": "2026-12-25T07:40Z",
+  "seconds": 117,
   "israeli_jobs_before_dedup": 8385,
   "unique_jobs": 6356,
   "duplicates_removed": 2029,
@@ -19,27 +19,27 @@
   },
   "companies_with_jobs": 900,
   "store": {
-    "new": 2,
+    "new": 1,
     "reopened": 0,
     "open": 6356,
-    "closed_now": 3
+    "closed_now": 1
   },
   "per_source": {
     "ashby": {
       "boards": 91,
       "boards_ok": 90,
-      "jobs_all_locations": 4773,
+      "jobs_all_locations": 4774,
       "jobs_israel": 299,
       "boards_with_israeli_jobs": 60,
       "boards_failed": 1
     },
     "bamboohr": {
       "boards": 14,
+      "boards_failed": 2,
       "boards_ok": 12,
       "jobs_all_locations": 90,
       "jobs_israel": 13,
-      "boards_with_israeli_jobs": 6,
-      "boards_failed": 2
+      "boards_with_israeli_jobs": 6
     },
     "breezy": {
       "boards": 6,
@@ -51,27 +51,27 @@
     },
     "careers-page": {
       "boards": 1627,
-      "boards_ok": 1340,
+      "boards_ok": 1373,
       "jobs_all_locations": 387,
       "jobs_israel": 365,
       "boards_with_israeli_jobs": 118,
-      "boards_failed": 287
+      "boards_failed": 254
     },
     "comeet": {
       "boards": 414,
       "boards_failed": 34,
       "boards_ok": 380,
-      "jobs_all_locations": 5090,
+      "jobs_all_locations": 5082,
       "jobs_israel": 2304,
       "boards_with_israeli_jobs": 330
     },
     "eightfold": {
       "boards": 7,
+      "boards_failed": 6,
       "boards_ok": 1,
       "jobs_all_locations": 2,
       "jobs_israel": 2,
-      "boards_with_israeli_jobs": 1,
-      "boards_failed": 6
+      "boards_with_israeli_jobs": 1
     },
     "gem": {
       "boards": 2,
@@ -80,7 +80,7 @@
     "greenhouse": {
       "boards": 136,
       "boards_ok": 128,
-      "jobs_all_locations": 9463,
+      "jobs_all_locations": 9452,
       "jobs_israel": 591,
       "boards_with_israeli_jobs": 91,
       "boards_failed": 8
@@ -96,7 +96,7 @@
     "lever": {
       "boards": 31,
       "boards_ok": 29,
-      "jobs_all_locations": 5875,
+      "jobs_all_locations": 5887,
       "jobs_israel": 157,
       "boards_with_israeli_jobs": 20,
       "boards_failed": 2
@@ -126,11 +126,11 @@
     },
     "rippling": {
       "boards": 7,
+      "boards_failed": 1,
       "boards_ok": 6,
       "jobs_all_locations": 102,
       "jobs_israel": 9,
-      "boards_with_israeli_jobs": 5,
-      "boards_failed": 1
+      "boards_with_israeli_jobs": 5
     },
     "smartrecruiters": {
       "boards": 42,
@@ -159,24 +159,24 @@
     }
   },
   "top_errors": {
-    "careers-page: HTTP 404": 94,
-    "careers-page: HTTP 403": 74,
+    "careers-page: HTTP 404": 93,
+    "careers-page: HTTP 403": 75,
+    "careers-page: timeout": 30,
     "comeet: no Comeet token or positions on board page": 26,
-    "careers-page: RemoteProtocolError: Server disconnected without sending a r": 24,
-    "careers-page: ConnectError: [Errno -2] Name or service not known": 22,
-    "careers-page: timeout": 13,
-    "careers-page: ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate v": 10,
+    "careers-page: ConnectError: [Errno -2] Name or service not known": 21,
     "comeet: no Comeet board": 8,
     "greenhouse: HTTP 404": 8,
     "careers-page: ConnectError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert ": 8,
-    "careers-page: ConnectError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls a": 7,
-    "careers-page: ConnectError: [Errno -5] No address associated with hostname": 6,
-    "careers-page: FetchError: HTTP 520": 6,
+    "careers-page: ConnectError: [Errno -5] No address associated with hostname": 5,
+    "careers-page: ConnectError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls a": 5,
     "eightfold: HTTP 404": 4,
-    "careers-page: ConnectError: ": 4
+    "careers-page: ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate v": 4,
+    "hibob: HTTP 404": 3,
+    "careers-page: ConnectError: ": 3,
+    "bamboohr: not JSON": 2
   },
   "techmap_dropped_as_closed": 559,
-  "dates_read_from_job_pages": 2,
-  "job_pages_checked_for_date": 4,
+  "dates_read_from_job_pages": 0,
+  "job_pages_checked_for_date": 0,
   "open_jobs_with_publish_date": 6234
 }
