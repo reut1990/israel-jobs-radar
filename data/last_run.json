@@ -1,6 +1,6 @@
 {
-  "run_at": "2027-01-02T02:18Z",
-  "seconds": 81,
+  "run_at": "2027-01-02T09:26Z",
+  "seconds": 89,
   "israeli_jobs_before_dedup": 8350,
   "unique_jobs": 6334,
   "duplicates_removed": 2016,
@@ -45,19 +45,19 @@
     },
     "breezy": {
       "boards": 6,
-      "boards_failed": 2,
       "boards_ok": 4,
       "jobs_all_locations": 2,
       "jobs_israel": 1,
-      "boards_with_israeli_jobs": 1
+      "boards_with_israeli_jobs": 1,
+      "boards_failed": 2
     },
     "careers-page": {
       "boards": 1578,
-      "boards_ok": 1291,
+      "boards_ok": 1290,
       "jobs_all_locations": 372,
       "jobs_israel": 350,
       "boards_with_israeli_jobs": 109,
-      "boards_failed": 287
+      "boards_failed": 288
     },
     "comeet": {
       "boards": 408,
@@ -85,7 +85,7 @@
     "greenhouse": {
       "boards": 138,
       "boards_ok": 131,
-      "jobs_all_locations": 9320,
+      "jobs_all_locations": 9319,
       "jobs_israel": 617,
       "boards_with_israeli_jobs": 95,
       "boards_failed": 7
@@ -169,7 +169,7 @@
     "comeet: no Comeet token or positions on board page": 27,
     "careers-page: RemoteProtocolError: Server disconnected without sending a r": 23,
     "careers-page: ConnectError: [Errno -2] Name or service not known": 22,
-    "careers-page: ConnectTimeout: ": 11,
+    "careers-page: timeout": 11,
     "careers-page: ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate v": 10,
     "careers-page: ConnectError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls a": 9,
     "careers-page: ConnectError: [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert ": 8,
@@ -177,8 +177,8 @@
     "greenhouse: HTTP 404": 7,
     "careers-page: ConnectError: [Errno -5] No address associated with hostname": 6,
     "careers-page: FetchError: HTTP 520": 6,
-    "careers-page: timeout": 6,
-    "careers-page: FetchError: HTTP 502": 4
+    "careers-page: ConnectTimeout: ": 5,
+    "careers-page: FetchError: HTTP 500": 4
   },
   "techmap_dropped_as_closed": 617,
   "dates_read_from_job_pages": 0,
